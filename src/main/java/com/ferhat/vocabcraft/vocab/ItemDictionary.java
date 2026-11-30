@@ -10,6 +10,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -22,13 +24,13 @@ import java.util.Set;
 /**
  * Japanese names of Minecraft items, keyed by item id (e.g. "minecraft:diamond").
  * <ul>
- *   <li>curated: ~40 common items with short, natural names (items_curated.json, written by hand)</li>
- *   <li>vanilla: every item, with the game's own Japanese name (items_vanilla.json, from tools/build_item_names.py)</li>
+ *   <li>curated: ~190 common items with natural names, written by hand and bundled (items_curated.json)</li>
+ *   <li>game names: every item with Minecraft's own Japanese name. Not bundled (it is Mojang's text):
+ *       generated for personal use by tools/build_item_names.py into config/vocabcraft/items_vanilla.json</li>
  * </ul>
  */
 public final class ItemDictionary {
 	public static final String CURATED_RESOURCE = "/vocabcraft/items_curated.json";
-	public static final String VANILLA_RESOURCE = "/vocabcraft/items_vanilla.json";
 
 	private final Map<String, VocabEntry> entries;
 
@@ -41,9 +43,20 @@ public final class ItemDictionary {
 		return load(CURATED_RESOURCE);
 	}
 
-	/** Every item: the game's names, with the curated name as the main answer where there is one. */
-	public static ItemDictionary loadAll() {
-		return merge(load(VANILLA_RESOURCE), loadCurated());
+	/**
+	 * Every item: the game's names from {@code gameNamesFile}, with the curated name as the main answer where
+	 * there is one. Just the curated names if the file does not exist.
+	 *
+	 * @throws IOException if the file exists but cannot be read
+	 */
+	public static ItemDictionary loadAll(Path gameNamesFile) throws IOException {
+		ItemDictionary curated = loadCurated();
+		if (gameNamesFile == null || !Files.exists(gameNamesFile)) {
+			return curated;
+		}
+		try (Reader reader = Files.newBufferedReader(gameNamesFile, StandardCharsets.UTF_8)) {
+			return merge(parse(reader), curated);
+		}
 	}
 
 	private static ItemDictionary load(String resource) {
@@ -105,7 +118,7 @@ public final class ItemDictionary {
 				String id = json.item.substring(json.item.indexOf(':') + 1);
 				List<String> romaji = json.romaji != null && !json.romaji.isEmpty()
 						? json.romaji : List.of(KanaConverter.toRomaji(json.kana));
-				VocabEntry entry = new VocabEntry(id, json.kanji, json.kana, romaji, json.en);
+				VocabEntry entry = new VocabEntry(id, json.kanji, json.kana, romaji, json.en, json.alt);
 				if (entries.put(json.item, entry) != null) {
 					throw new IllegalArgumentException("Duplicate item " + json.item);
 				}
@@ -130,5 +143,6 @@ public final class ItemDictionary {
 		String kana;
 		List<String> romaji;
 		List<String> en;
+		List<String> alt;
 	}
 }

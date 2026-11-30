@@ -1,6 +1,11 @@
 """
-Builds src/main/resources/vocabcraft/items_vanilla.json: the Japanese name of every Minecraft item,
-taken from the game's own ja_jp translation, with a kana reading added.
+Builds items_vanilla.json: the Japanese name of every Minecraft item, taken from the game's own ja_jp
+translation, with a kana reading added. The mod reads it from config/vocabcraft/ if it exists
+(/vocabcraft config itemNames all).
+
+FOR PERSONAL USE ONLY. The names are Mojang's text: the file goes to the dev run folder
+(run/config/vocabcraft/, git-ignored) and must never be bundled in the mod jar. Copy it to
+.minecraft/config/vocabcraft/ to use it in your own game.
 
 Readings come from pykakasi plus a hand-checked list of fixes (READING_FIXES) for words it gets wrong
 in Minecraft names (剣 is けん, not つるぎ; 歪んだ is ゆがんだ; 玄武岩 is げんぶがん…).
@@ -9,9 +14,7 @@ Requirements:  pip install -r tools/requirements.txt
 Usage (from the project root, after ./gradlew runClient has downloaded the game assets once):
     python tools/build_item_names.py
     python tools/build_item_names.py --ja path/to/ja_jp.json --en path/to/en_us.json
-
-Note: the names are Mojang's translations. Fine for personal use; to publish the mod, read them from the
-client's language files at runtime instead of bundling this file.
+    python tools/build_item_names.py --out path/to/.minecraft/config/vocabcraft/items_vanilla.json
 """
 import argparse
 import json
@@ -22,7 +25,7 @@ from pathlib import Path
 
 MINECRAFT_VERSION = "26.3"
 LOOM_CACHE = Path.home() / ".gradle" / "caches" / "fabric-loom"
-OUTPUT = Path(__file__).resolve().parent.parent / "src" / "main" / "resources" / "vocabcraft" / "items_vanilla.json"
+OUTPUT = Path(__file__).resolve().parent.parent / "run" / "config" / "vocabcraft" / "items_vanilla.json"
 
 ITEM_KEY = re.compile(r"(item|block)\.minecraft\.([a-z0-9_]+)")
 KANA_ONLY = re.compile(r"^[぀-ヿー]+$")
@@ -85,6 +88,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ja", type=Path, help="ja_jp.json (default: from the Loom asset cache)")
     parser.add_argument("--en", type=Path, help="en_us.json or the client jar (default: Loom's client jar)")
+    parser.add_argument("--out", type=Path, default=OUTPUT, help="output file (default: run/config/vocabcraft/)")
     args = parser.parse_args()
 
     import pykakasi  # imported here so --help works without it
@@ -114,12 +118,12 @@ def main() -> None:
         entry["en"] = [en[key]]
         entries[item_id] = entry
 
-    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    with OUTPUT.open("w", encoding="utf-8", newline="\n") as f:
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with args.out.open("w", encoding="utf-8", newline="\n") as f:
         f.write("[\n")
         f.write(",\n".join("  " + json.dumps(e, ensure_ascii=False) for e in entries.values()))
         f.write("\n]\n")
-    print(f"{len(entries)} items -> {OUTPUT.name}; skipped {len(skipped)} without a kana reading: {', '.join(skipped)}")
+    print(f"{len(entries)} items -> {args.out}; skipped {len(skipped)} without a kana reading: {', '.join(skipped)}")
 
 
 if __name__ == "__main__":

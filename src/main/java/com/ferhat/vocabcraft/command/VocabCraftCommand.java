@@ -57,7 +57,8 @@ public final class VocabCraftCommand {
 	}
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
-								ChallengeManager manager, VocabCraftConfig config, VocabRepository vocab) {
+								ChallengeManager manager, VocabCraftConfig config, VocabRepository vocab,
+								boolean gameItemNamesAvailable) {
 		dispatcher.register(Commands.literal("vocabcraft")
 				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("trigger").executes(ctx -> trigger(ctx, manager, null)))
@@ -99,8 +100,8 @@ public final class VocabCraftCommand {
 								.then(itemPenalty("stack", ItemPenaltyMode.STACK, config))
 								.then(itemPenalty("all", ItemPenaltyMode.ALL_OF_TYPE, config)))
 						.then(Commands.literal("itemNames")
-								.then(itemNames("all", ItemNames.ALL, config))
-								.then(itemNames("curated", ItemNames.CURATED, config)))
+								.then(itemNames("all", ItemNames.ALL, config, gameItemNamesAvailable))
+								.then(itemNames("curated", ItemNames.CURATED, config, true)))
 						.then(Commands.literal("levels")
 								.then(Commands.argument("levels", StringArgumentType.greedyString())
 										.executes(ctx -> setLevels(ctx, config, vocab, StringArgumentType.getString(ctx, "levels")))))
@@ -163,10 +164,16 @@ public final class VocabCraftCommand {
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> itemNames(String name, ItemNames names,
-																		 VocabCraftConfig config) {
+																		 VocabCraftConfig config, boolean available) {
 		return Commands.literal(name).executes(ctx -> {
 			config.itemNames = names;
-			return saved(ctx, config, "Item names set to " + name);
+			int result = saved(ctx, config, "Item names set to " + name);
+			if (!available) {
+				ctx.getSource().sendSuccess(() -> Component.literal("No config/vocabcraft/items_vanilla.json found, so only "
+						+ "the curated items are used. Generate it with tools/build_item_names.py (personal use only).")
+						.withStyle(ChatFormatting.YELLOW), false);
+			}
+			return result;
 		});
 	}
 

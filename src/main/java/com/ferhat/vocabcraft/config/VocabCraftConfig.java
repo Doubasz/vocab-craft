@@ -39,11 +39,11 @@ public final class VocabCraftConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
 	/** Seconds between two challenges; a random value in [min, max] is picked each time. */
-	public int minIntervalSeconds = 30;
-	public int maxIntervalSeconds = 30;
+	public int minIntervalSeconds = 180;
+	public int maxIntervalSeconds = 480;
 
 	/** Delay before the first challenge after joining. */
-	public int joinGraceSeconds = 30;
+	public int joinGraceSeconds = 60;
 
 	/** Retry delay when a challenge is skipped (dead, creative, spectator). */
 	public int retrySeconds = 30;

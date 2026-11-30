@@ -94,8 +94,8 @@ values out of range are corrected when the game starts.
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `minIntervalSeconds` / `maxIntervalSeconds` | `30` / `30` | Time between challenges |
-| `joinGraceSeconds` | `30` | Time before the first challenge after joining |
+| `minIntervalSeconds` / `maxIntervalSeconds` | `180` / `480` | Time between challenges: a random value in between (3–8 minutes) |
+| `joinGraceSeconds` | `60` | Time before the first challenge after joining |
 | `timeLimitSeconds` | `15` | Time to answer |
 | `showKanaHint` | `false` | Show the kana reading next to kanji |
 | `itemChallengeWeight` / `vocabChallengeWeight` | `50` / `50` | Chance of each challenge type |

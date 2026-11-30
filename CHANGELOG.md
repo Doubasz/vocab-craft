@@ -1,0 +1,20 @@
+# Changelog
+
+All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - unreleased
+
+First public version, for Minecraft 26.3 (Fabric).
+
+### Added
+- Random challenges every 3–8 minutes (configurable), with a quiz panel at the top of the screen and a timer bar.
+- **Vocab challenges** from the JLPT N5–N1 lists (7,833 words). Fail and lose a heart.
+- **Item challenges** about an item in your inventory (192 hand-written item names). Fail and lose the item;
+  moving it does not save it, and dropping it costs a heart instead.
+- Both directions: English → Japanese and Japanese → English.
+- Smart answer matching: romaji (Hepburn or Kunrei), hiragana, katakana or kanji; long vowels written any
+  common way; English ignores capitals, punctuation and to/a/an/the; synonyms within your levels are accepted.
+- Commands: `/vocabcraft trigger | vocab | item | decks | config …`.
+- Settings saved in `config/vocabcraft/config.json`.
+- Custom word lists in `config/vocabcraft/decks/`.
+- Players without the mod on a server still get the questions in chat.

@@ -5,7 +5,7 @@
 	"name": "Vocab Craft",
 	"description": "Random Japanese vocabulary quizzes while you play. Fail and lose an item or a heart.",
 	"authors": ["Ferhat"],
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"environment": "*",
 	"entrypoints": {
 		"main": ["com.ferhat.vocabcraft.VocabCraftMod"],

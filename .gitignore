@@ -42,3 +42,5 @@ replay_*.log
 *.jpeg
 *.png
 *.jpg
+# ...but keep the images the mod ships (icon, textures)
+!src/main/resources/assets/**/*.png

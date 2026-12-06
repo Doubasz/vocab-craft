@@ -7,7 +7,7 @@ import com.ferhat.vocabcraft.command.VocabCraftCommand;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.net.VocabCraftNetworking;
 import com.ferhat.vocabcraft.vocab.ItemDictionary;
-import com.ferhat.vocabcraft.vocab.VocabRepository;
+import com.ferhat.vocabcraft.vocab.VocabData;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -19,30 +19,24 @@ import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.io.IOException;
 import java.nio.file.Path;
+import java.util.List;
 
 public class VocabCraftMod implements ModInitializer {
 	public static final String MOD_ID = "vocabcraft";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
-	public static final String GAME_ITEM_NAMES_FILE = "items_vanilla.json";
 
 	@Override
 	public void onInitialize() {
 		Path configDir = FabricLoader.getInstance().getConfigDir().resolve(MOD_ID);
 		VocabCraftConfig config = VocabCraftConfig.load(configDir.resolve("config.json"));
-		ItemDictionary curatedItems = ItemDictionary.loadCurated();
-		ItemDictionary allItems = loadAllItems(configDir.resolve(GAME_ITEM_NAMES_FILE), curatedItems);
-		VocabRepository vocab = VocabRepository.load(configDir.resolve("decks"));
-		vocab.errors().forEach(error -> LOGGER.error("Deck not loaded: {}", error));
-		config.enabledDecks.stream()
-				.filter(id -> vocab.deck(id).isEmpty())
-				.forEach(id -> LOGGER.warn("Unknown deck in config: {}", id));
+		VocabData data = VocabData.load(configDir);
+		unknownDecks(config, data).forEach(id -> LOGGER.warn("Unknown deck in config: {}", id));
 		ChallengeManager challengeManager = new ChallengeManager(
-				config, new ChallengeScheduler(config), new ItemChallengeFactory(config, curatedItems, allItems), vocab);
+				config, new ChallengeScheduler(config), new ItemChallengeFactory(config, data), data);
 
 		VocabCraftNetworking.registerPayloads();
-		warnUnknownItems(curatedItems);
+		warnUnknownItems(data.curatedItems());
 
 		ServerTickEvents.END_SERVER_TICK.register(challengeManager::tick);
 
@@ -56,25 +50,15 @@ public class VocabCraftMod implements ModInitializer {
 				!challengeManager.onAnswer(sender, message.signedContent(), sender.level().getServer().getTickCount()));
 
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) ->
-				VocabCraftCommand.register(dispatcher, challengeManager, config, vocab,
-						allItems.entries().size() > curatedItems.entries().size()));
+				VocabCraftCommand.register(dispatcher, challengeManager, config, data));
 
-		LOGGER.info("Vocab Craft loaded ({} item names, {} decks: {} words)", allItems.entries().size(),
-				vocab.decks().size(), vocab.decks().stream().mapToInt(deck -> deck.words().size()).sum());
+		LOGGER.info("Vocab Craft loaded ({} item names, {} decks: {} words)", data.allItems().entries().size(),
+				data.vocab().decks().size(), data.wordCount());
 	}
 
-	/** Game item names: optional, generated locally by tools/build_item_names.py and never bundled. */
-	private static ItemDictionary loadAllItems(Path file, ItemDictionary curated) {
-		try {
-			ItemDictionary all = ItemDictionary.loadAll(file);
-			if (all.entries().size() > curated.entries().size()) {
-				LOGGER.info("Loaded game item names from {}", file);
-			}
-			return all;
-		} catch (IOException | RuntimeException e) {
-			LOGGER.error("Could not read {}, using the curated item names only", file, e);
-			return curated;
-		}
+	/** Enabled deck ids that don't exist (typo in the config, or a custom deck file that was removed). */
+	public static List<String> unknownDecks(VocabCraftConfig config, VocabData data) {
+		return config.enabledDecks.stream().filter(id -> data.vocab().deck(id).isEmpty()).toList();
 	}
 
 	/** Typos in items_curated.json would silently never match, so report them at startup. */

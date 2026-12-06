@@ -319,7 +319,7 @@ For **English answers** (JP→EN):
 
 ### Phase 5 — Config & robustness (1–2 days)
 - [ ] `config/vocabcraft/config.json` with every option from §9
-- [ ] `/vocabcraft reload`, `/vocabcraft skip`
+- [x] `/vocabcraft reload` (config + decks + item names, in place), `/vocabcraft skip [players]`
 - [ ] All edge cases in §11
 - [ ] Multiplayer-safe (per-UUID state everywhere)
 - **Done when:** you can tune everything without recompiling.

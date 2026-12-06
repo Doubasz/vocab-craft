@@ -1,5 +1,6 @@
 package com.ferhat.vocabcraft.client.hud;
 
+import com.ferhat.vocabcraft.net.ChallengeCancelPayload;
 import com.ferhat.vocabcraft.net.ChallengeResultPayload;
 import com.ferhat.vocabcraft.net.ChallengeStartPayload;
 
@@ -10,11 +11,12 @@ import com.ferhat.vocabcraft.net.ChallengeStartPayload;
 public final class ClientChallengeState {
 	/** How long the result stays on screen. */
 	private static final int RESULT_TICKS = 60;
-	/** Hide the panel if the server result never arrives (e.g. challenge cancelled by death). */
+	/** Hide the panel if the server result never arrives (e.g. server without the cancel packet). */
 	private static final int MISSING_RESULT_TICKS = 60;
 
 	private static ChallengeStartPayload challenge;
 	private static ChallengeResultPayload result;
+	private static ChallengeCancelPayload cancelled;
 	private static int remainingTicks;
 	private static int resultTicks;
 
@@ -24,6 +26,7 @@ public final class ClientChallengeState {
 	public static void start(ChallengeStartPayload payload) {
 		challenge = payload;
 		result = null;
+		cancelled = null;
 		remainingTicks = payload.timeLimitTicks();
 	}
 
@@ -35,9 +38,19 @@ public final class ClientChallengeState {
 		resultTicks = RESULT_TICKS;
 	}
 
+	/** Skipped or cancelled by death: show the answer briefly, with no result. */
+	public static void cancel(ChallengeCancelPayload payload) {
+		if (challenge == null || result != null) {
+			return;
+		}
+		cancelled = payload;
+		resultTicks = RESULT_TICKS;
+	}
+
 	public static void clear() {
 		challenge = null;
 		result = null;
+		cancelled = null;
 	}
 
 	/** Called every client tick while the game is not paused. */
@@ -45,7 +58,7 @@ public final class ClientChallengeState {
 		if (challenge == null) {
 			return;
 		}
-		if (result != null) {
+		if (isResolved()) {
 			if (--resultTicks <= 0) {
 				clear();
 			}
@@ -60,6 +73,15 @@ public final class ClientChallengeState {
 
 	public static ChallengeResultPayload result() {
 		return result;
+	}
+
+	public static ChallengeCancelPayload cancelled() {
+		return cancelled;
+	}
+
+	/** True once the challenge ended, with a result or cancelled. */
+	public static boolean isResolved() {
+		return result != null || cancelled != null;
 	}
 
 	public static int remainingTicks() {

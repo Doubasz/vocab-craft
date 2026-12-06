@@ -1,13 +1,14 @@
 package com.ferhat.vocabcraft.challenge;
 
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
+import com.ferhat.vocabcraft.net.ChallengeCancelPayload;
 import com.ferhat.vocabcraft.net.ChallengeResultPayload;
 import com.ferhat.vocabcraft.net.ChallengeStartPayload;
 import com.ferhat.vocabcraft.penalty.HeartPenalty;
 import com.ferhat.vocabcraft.penalty.ItemPenalty;
 import com.ferhat.vocabcraft.penalty.Penalty;
+import com.ferhat.vocabcraft.vocab.VocabData;
 import com.ferhat.vocabcraft.vocab.VocabEntry;
-import com.ferhat.vocabcraft.vocab.VocabRepository;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -33,17 +34,17 @@ public final class ChallengeManager {
 	private final VocabCraftConfig config;
 	private final ChallengeScheduler scheduler;
 	private final ItemChallengeFactory itemFactory;
-	private final VocabRepository vocab;
+	private final VocabData data;
 	private final Penalty heartPenalty;
 	private final Penalty itemPenalty;
 	private final Map<UUID, Challenge> active = new ConcurrentHashMap<>();
 
 	public ChallengeManager(VocabCraftConfig config, ChallengeScheduler scheduler, ItemChallengeFactory itemFactory,
-							VocabRepository vocab) {
+							VocabData data) {
 		this.config = config;
 		this.scheduler = scheduler;
 		this.itemFactory = itemFactory;
-		this.vocab = vocab;
+		this.data = data;
 		this.heartPenalty = new HeartPenalty();
 		this.itemPenalty = new ItemPenalty(config, heartPenalty);
 	}
@@ -71,8 +72,7 @@ public final class ChallengeManager {
 			if (challenge != null) {
 				if (player.isDeadOrDying()) {
 					// Died during the challenge: cancel without penalty.
-					active.remove(id);
-					scheduler.scheduleNext(id, now);
+					cancel(player, "died", now);
 				} else if (now > challenge.deadlineTick()) {
 					fail(player, challenge, "Time's up!", "", now);
 				} else if (config.playSounds && isCountdownTick(challenge, now)) {
@@ -112,7 +112,7 @@ public final class ChallengeManager {
 		if (pick.isEmpty() && forcedType == ChallengeType.ITEM) {
 			return StartResult.NO_ELIGIBLE_ITEM;
 		}
-		Optional<VocabEntry> word = pick.isEmpty() ? vocab.randomWord(config.enabledDecks, random) : Optional.empty();
+		Optional<VocabEntry> word = pick.isEmpty() ? data.vocab().randomWord(config.enabledDecks, random) : Optional.empty();
 		if (pick.isEmpty() && word.isEmpty()) {
 			// No words to ask: try an item instead, unless VOCAB was forced.
 			pick = forcedType == null ? itemFactory.pick(player) : Optional.empty();
@@ -128,7 +128,7 @@ public final class ChallengeManager {
 			icon = pick.get().stack();
 		} else {
 			VocabEntry entry = word.orElseThrow();
-			List<VocabEntry> synonyms = direction == Direction.EN_TO_JP ? vocab.synonyms(entry, config.enabledDecks) : List.of();
+			List<VocabEntry> synonyms = direction == Direction.EN_TO_JP ? data.vocab().synonyms(entry, config.enabledDecks) : List.of();
 			challenge = Challenge.vocab(entry, direction, deadline, config.showKanaHint, synonyms);
 		}
 		active.put(player.getUUID(), challenge);
@@ -174,6 +174,36 @@ public final class ChallengeManager {
 			fail(player, challenge, "Wrong!", text, now);
 		}
 		return true;
+	}
+
+	/** True if the player has a challenge waiting for an answer. */
+	public boolean hasActive(ServerPlayer player) {
+		return active.containsKey(player.getUUID());
+	}
+
+	/**
+	 * Ends the player's challenge with no penalty and shows the answer (/vocabcraft skip, death).
+	 *
+	 * @param reason short label shown on the panel, e.g. "skipped"
+	 * @return false if the player had no active challenge
+	 */
+	public boolean cancel(ServerPlayer player, String reason, long now) {
+		Challenge challenge = active.remove(player.getUUID());
+		if (challenge == null) {
+			return false;
+		}
+		if (ServerPlayNetworking.canSend(player, ChallengeCancelPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new ChallengeCancelPayload(reason, challenge.solution()));
+		}
+		player.sendSystemMessage(prefix()
+				.append(Component.literal("– " + capitalize(reason) + ". ").withStyle(ChatFormatting.YELLOW))
+				.append(Component.literal(challenge.solution()).withStyle(ChatFormatting.GRAY)));
+		scheduler.scheduleNext(player.getUUID(), now);
+		return true;
+	}
+
+	private static String capitalize(String text) {
+		return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
 	}
 
 	private ChallengeType randomType(ThreadLocalRandom random) {

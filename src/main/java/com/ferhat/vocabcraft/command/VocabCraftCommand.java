@@ -1,11 +1,13 @@
 package com.ferhat.vocabcraft.command;
 
+import com.ferhat.vocabcraft.VocabCraftMod;
 import com.ferhat.vocabcraft.challenge.ChallengeManager;
 import com.ferhat.vocabcraft.challenge.ChallengeType;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.penalty.ItemPenaltyMode;
 import com.ferhat.vocabcraft.vocab.Deck;
 import com.ferhat.vocabcraft.vocab.ItemNames;
+import com.ferhat.vocabcraft.vocab.VocabData;
 import com.ferhat.vocabcraft.vocab.VocabRepository;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.BoolArgumentType;
@@ -17,11 +19,13 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +42,8 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft trigger                      start a challenge now (type picked by weight)
  * /vocabcraft item                         start an item challenge now
  * /vocabcraft vocab                        start a vocab challenge now
+ * /vocabcraft skip [players]               end the current challenge with no penalty, show the answer
+ * /vocabcraft reload                       re-read config.json, the decks and the item names
  * /vocabcraft config                       show current settings
  * /vocabcraft config interval &lt;s&gt;          fixed interval between challenges
  * /vocabcraft config interval &lt;min&gt; &lt;max&gt; random interval in [min, max]
@@ -58,14 +64,18 @@ public final class VocabCraftCommand {
 	}
 
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
-								ChallengeManager manager, VocabCraftConfig config, VocabRepository vocab,
-								boolean gameItemNamesAvailable) {
+								ChallengeManager manager, VocabCraftConfig config, VocabData data) {
 		dispatcher.register(Commands.literal("vocabcraft")
 				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("trigger").executes(ctx -> trigger(ctx, manager, null)))
 				.then(Commands.literal("item").executes(ctx -> trigger(ctx, manager, ChallengeType.ITEM)))
 				.then(Commands.literal("vocab").executes(ctx -> trigger(ctx, manager, ChallengeType.VOCAB)))
-				.then(Commands.literal("decks").executes(ctx -> listDecks(ctx, config, vocab)))
+				.then(Commands.literal("skip")
+						.executes(ctx -> skip(ctx, manager, List.of(ctx.getSource().getPlayerOrException())))
+						.then(Commands.argument("players", EntityArgument.players())
+								.executes(ctx -> skip(ctx, manager, EntityArgument.getPlayers(ctx, "players")))))
+				.then(Commands.literal("reload").executes(ctx -> reload(ctx, manager, config, data)))
+				.then(Commands.literal("decks").executes(ctx -> listDecks(ctx, config, data.vocab())))
 				.then(Commands.literal("config")
 						.executes(ctx -> show(ctx, config))
 						.then(Commands.literal("interval")
@@ -107,14 +117,14 @@ public final class VocabCraftCommand {
 								.then(itemPenalty("stack", ItemPenaltyMode.STACK, config))
 								.then(itemPenalty("all", ItemPenaltyMode.ALL_OF_TYPE, config)))
 						.then(Commands.literal("itemNames")
-								.then(itemNames("all", ItemNames.ALL, config, gameItemNamesAvailable))
-								.then(itemNames("curated", ItemNames.CURATED, config, true)))
+								.then(itemNames("all", ItemNames.ALL, config, data))
+								.then(itemNames("curated", ItemNames.CURATED, config, null)))
 						.then(Commands.literal("levels")
 								.then(Commands.argument("levels", StringArgumentType.greedyString())
-										.executes(ctx -> setLevels(ctx, config, vocab, StringArgumentType.getString(ctx, "levels")))))
+										.executes(ctx -> setLevels(ctx, config, data.vocab(), StringArgumentType.getString(ctx, "levels")))))
 						.then(Commands.literal("decks")
 								.then(Commands.argument("decks", StringArgumentType.greedyString())
-										.executes(ctx -> setDecks(ctx, config, vocab, StringArgumentType.getString(ctx, "decks")))))));
+										.executes(ctx -> setDecks(ctx, config, data.vocab(), StringArgumentType.getString(ctx, "decks")))))));
 	}
 
 	/** "n5 n4", "N5,N4" or "5 4" → [jlpt_n5, jlpt_n4]. */
@@ -171,11 +181,11 @@ public final class VocabCraftCommand {
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> itemNames(String name, ItemNames names,
-																		 VocabCraftConfig config, boolean available) {
+																		 VocabCraftConfig config, VocabData data) {
 		return Commands.literal(name).executes(ctx -> {
 			config.itemNames = names;
 			int result = saved(ctx, config, "Item names set to " + name);
-			if (!available) {
+			if (data != null && !data.gameItemNamesAvailable()) {
 				ctx.getSource().sendSuccess(() -> Component.literal("No config/vocabcraft/items_vanilla.json found, so only "
 						+ "the curated items are used. Generate it with tools/build_item_names.py (personal use only).")
 						.withStyle(ChatFormatting.YELLOW), false);
@@ -192,6 +202,50 @@ public final class VocabCraftCommand {
 		config.itemChallengeWeight = item;
 		config.vocabChallengeWeight = vocab;
 		return saved(ctx, config, "Weights set to item " + item + " / vocab " + vocab);
+	}
+
+	private static int skip(CommandContext<CommandSourceStack> ctx, ChallengeManager manager,
+							Collection<ServerPlayer> players) {
+		CommandSourceStack source = ctx.getSource();
+		long now = source.getServer().getTickCount();
+		int skipped = 0;
+		for (ServerPlayer player : players) {
+			if (manager.cancel(player, "skipped", now)) {
+				skipped++;
+			}
+		}
+		if (skipped == 0) {
+			source.sendFailure(Component.literal(players.size() == 1 ? "No active challenge to skip."
+					: "None of these players has an active challenge."));
+			return 0;
+		}
+		// Skipping your own challenge already shows the answer in chat; tell the operator otherwise.
+		ServerPlayer self = source.getPlayer();
+		if (players.size() > 1 || self == null || !players.contains(self)) {
+			int count = skipped;
+			source.sendSuccess(() -> Component.literal("Skipped " + count + " challenge" + (count == 1 ? "" : "s"))
+					.withStyle(ChatFormatting.GREEN), true);
+		}
+		return skipped;
+	}
+
+	private static int reload(CommandContext<CommandSourceStack> ctx, ChallengeManager manager,
+							  VocabCraftConfig config, VocabData data) {
+		CommandSourceStack source = ctx.getSource();
+		List<String> problems = new ArrayList<>();
+		config.reload().ifPresent(error -> problems.add("config.json: " + error + " (kept the previous settings)"));
+		problems.addAll(data.reload());
+		VocabCraftMod.unknownDecks(config, data).forEach(id -> problems.add("unknown deck in config: " + id));
+		// New intervals apply now; challenges in progress keep the word they were asked.
+		manager.scheduler().rescheduleAll(source.getServer().getTickCount());
+
+		source.sendSuccess(() -> Component.literal("Vocab Craft reloaded: " + data.vocab().decks().size() + " decks ("
+				+ data.wordCount() + " words), " + data.allItems().entries().size() + " item names")
+				.withStyle(ChatFormatting.GREEN), true);
+		for (String problem : problems) {
+			source.sendFailure(Component.literal("  " + problem));
+		}
+		return problems.isEmpty() ? 1 : 0;
 	}
 
 	private static int trigger(CommandContext<CommandSourceStack> ctx, ChallengeManager manager, ChallengeType type)

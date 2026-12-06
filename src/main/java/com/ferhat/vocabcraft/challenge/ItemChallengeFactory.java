@@ -3,6 +3,7 @@ package com.ferhat.vocabcraft.challenge;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.vocab.ItemDictionary;
 import com.ferhat.vocabcraft.vocab.ItemNames;
+import com.ferhat.vocabcraft.vocab.VocabData;
 import com.ferhat.vocabcraft.vocab.VocabEntry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
@@ -19,13 +20,11 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class ItemChallengeFactory {
 	private final VocabCraftConfig config;
-	private final ItemDictionary curated;
-	private final ItemDictionary all;
+	private final VocabData data;
 
-	public ItemChallengeFactory(VocabCraftConfig config, ItemDictionary curated, ItemDictionary all) {
+	public ItemChallengeFactory(VocabCraftConfig config, VocabData data) {
 		this.config = config;
-		this.curated = curated;
-		this.all = all;
+		this.data = data;
 	}
 
 	/** A candidate: the item at stake and the word for it. */
@@ -34,7 +33,7 @@ public final class ItemChallengeFactory {
 
 	/** Returns a random eligible item from hotbar, main inventory, armor and offhand, or empty if there is none. */
 	public Optional<Pick> pick(ServerPlayer player) {
-		ItemDictionary dictionary = config.itemNames == ItemNames.CURATED ? curated : all;
+		ItemDictionary dictionary = config.itemNames == ItemNames.CURATED ? data.curatedItems() : data.allItems();
 		Inventory inventory = player.getInventory();
 		List<Pick> candidates = new ArrayList<>();
 		for (int slot = 0; slot < inventory.getContainerSize(); slot++) {

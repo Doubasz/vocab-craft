@@ -11,6 +11,7 @@
 		"issues": "https://github.com/Doubasz/vocab-craft/issues"
 	},
 	"license": "MIT",
+	"icon": "assets/vocabcraft/icon.png",
 	"environment": "*",
 	"entrypoints": {
 		"main": ["com.ferhat.vocabcraft.VocabCraftMod"],

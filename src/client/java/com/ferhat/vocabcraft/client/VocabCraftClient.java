@@ -3,6 +3,7 @@ package com.ferhat.vocabcraft.client;
 import com.ferhat.vocabcraft.VocabCraftMod;
 import com.ferhat.vocabcraft.client.hud.ClientChallengeState;
 import com.ferhat.vocabcraft.client.hud.QuizHud;
+import com.ferhat.vocabcraft.net.ChallengeCancelPayload;
 import com.ferhat.vocabcraft.net.ChallengeResultPayload;
 import com.ferhat.vocabcraft.net.ChallengeStartPayload;
 import net.fabricmc.api.ClientModInitializer;
@@ -19,6 +20,8 @@ public class VocabCraftClient implements ClientModInitializer {
 				(payload, context) -> ClientChallengeState.start(payload));
 		ClientPlayNetworking.registerGlobalReceiver(ChallengeResultPayload.TYPE,
 				(payload, context) -> ClientChallengeState.resolve(payload));
+		ClientPlayNetworking.registerGlobalReceiver(ChallengeCancelPayload.TYPE,
+				(payload, context) -> ClientChallengeState.cancel(payload));
 
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> {
 			if (!minecraft.isPaused()) {

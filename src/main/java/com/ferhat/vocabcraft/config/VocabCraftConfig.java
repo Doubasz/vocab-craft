@@ -13,8 +13,11 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Mod settings, stored in config/vocabcraft/config.json and editable with /vocabcraft config.
@@ -88,6 +91,49 @@ public final class VocabCraftConfig {
 		config.sanitize();
 		config.save();
 		return config;
+	}
+
+	/**
+	 * Re-reads the file into this object, so everything holding it sees the new values.
+	 * If the file is broken, the current settings are kept and the file is left as it is.
+	 *
+	 * @return the error, if the file could not be read
+	 */
+	public Optional<String> reload() {
+		if (path == null) {
+			return Optional.empty();
+		}
+		VocabCraftConfig fresh = null;
+		if (Files.exists(path)) {
+			try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+				fresh = GSON.fromJson(reader, VocabCraftConfig.class);
+			} catch (IOException | JsonParseException e) {
+				VocabCraftMod.LOGGER.error("Could not read {}, keeping the current settings", path, e);
+				return Optional.of(e.getMessage() != null ? e.getMessage() : e.toString());
+			}
+		}
+		if (fresh == null) {
+			fresh = new VocabCraftConfig(); // missing or empty file: back to defaults
+		}
+		fresh.sanitize();
+		copyFrom(fresh);
+		save();
+		return Optional.empty();
+	}
+
+	/** Copies every setting (public, non-static, non-transient field) from {@code other}. */
+	private void copyFrom(VocabCraftConfig other) {
+		for (Field field : VocabCraftConfig.class.getDeclaredFields()) {
+			int modifiers = field.getModifiers();
+			if (Modifier.isStatic(modifiers) || Modifier.isTransient(modifiers)) {
+				continue;
+			}
+			try {
+				field.set(this, field.get(other));
+			} catch (IllegalAccessException e) {
+				throw new IllegalStateException("Config field must be public: " + field.getName(), e);
+			}
+		}
 	}
 
 	public void save() {

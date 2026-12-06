@@ -11,7 +11,12 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   a low note when you're wrong (plus a breaking sound when you lose the item). Turn them off with
   `/vocabcraft config sounds false`, or down with the "Interface" volume slider.
 
+- `/vocabcraft skip [players]`: ends a challenge with no penalty and shows the answer.
+- `/vocabcraft reload`: re-reads `config.json`, the word lists and the item names without restarting, and
+  lists any problems in chat. A broken `config.json` keeps the previous settings.
+
 ### Changed
+- Dying during a challenge now clears the quiz panel right away (it stayed until the timer ran out).
 - Protection enchantments no longer reduce the heart penalty (armor already didn't).
 
 ### Fixed

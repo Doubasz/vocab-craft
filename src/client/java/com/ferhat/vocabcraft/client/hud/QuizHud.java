@@ -1,5 +1,6 @@
 package com.ferhat.vocabcraft.client.hud;
 
+import com.ferhat.vocabcraft.net.ChallengeCancelPayload;
 import com.ferhat.vocabcraft.net.ChallengeResultPayload;
 import com.ferhat.vocabcraft.net.ChallengeStartPayload;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
@@ -40,6 +41,7 @@ public final class QuizHud implements HudElement {
 	private static final int JAPANESE_PROMPT = 0xFFFF8080;
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int GRAY = 0xFFB0B0B0;
+	private static final int CANCELLED = 0xFF8A8A8A;
 	private static final int BAR_BACKGROUND = 0xFF3A3A3A;
 
 	@Override
@@ -51,14 +53,16 @@ public final class QuizHud implements HudElement {
 		Minecraft minecraft = Minecraft.getInstance();
 		Font font = minecraft.font;
 		ChallengeResultPayload result = ClientChallengeState.result();
+		ChallengeCancelPayload cancelled = ClientChallengeState.cancelled();
+		boolean resolved = ClientChallengeState.isResolved();
 
-		int accent = result == null ? YELLOW : result.correct() ? GREEN : RED;
+		int accent = cancelled != null ? CANCELLED : result == null ? YELLOW : result.correct() ? GREEN : RED;
 		String header = challenge.toJapanese() ? "SAY IT IN JAPANESE" : "SAY IT IN ENGLISH";
 		int remaining = ClientChallengeState.remainingTicks();
 		// Top-right corner: seconds left, then what was lost once resolved.
-		String corner = result == null ? (remaining + 19) / 20 + "s" : result.penalty();
+		String corner = cancelled != null ? cancelled.reason() : result == null ? (remaining + 19) / 20 + "s" : result.penalty();
 		String prompt = challenge.prompt();
-		BottomLine bottom = bottomLine(minecraft, result);
+		BottomLine bottom = bottomLine(minecraft, result, cancelled);
 		ItemStack icon = challenge.icon();
 		int iconSpace = icon.isEmpty() ? 0 : ICON_SIZE + PADDING;
 
@@ -94,7 +98,7 @@ public final class QuizHud implements HudElement {
 		// Header + corner text
 		int y = top + PADDING;
 		graphics.text(font, header, x, y, GRAY, false);
-		graphics.text(font, corner, right - font.width(corner), y, result == null ? WHITE : accent, false);
+		graphics.text(font, corner, right - font.width(corner), y, resolved ? accent : WHITE, false);
 
 		// Prompt, drawn at 2x
 		y += font.lineHeight + 4;
@@ -107,7 +111,7 @@ public final class QuizHud implements HudElement {
 
 		// Time bar
 		y += promptHeight + 6;
-		float partial = result == null ? deltaTracker.getGameTimeDeltaPartialTick(false) : 0;
+		float partial = !resolved ? deltaTracker.getGameTimeDeltaPartialTick(false) : 0;
 		float fraction = Math.clamp((remaining - partial) / Math.max(1, challenge.timeLimitTicks()), 0F, 1F);
 		graphics.fill(x, y, right, y + BAR_HEIGHT, BAR_BACKGROUND);
 		graphics.fill(x, y, x + Math.round(contentWidth * fraction), y + BAR_HEIGHT, accent);
@@ -117,7 +121,11 @@ public final class QuizHud implements HudElement {
 		graphics.text(font, font.plainSubstrByWidth(bottom.text(), contentWidth), x, y, bottom.color(), false);
 	}
 
-	private static BottomLine bottomLine(Minecraft minecraft, ChallengeResultPayload result) {
+	private static BottomLine bottomLine(Minecraft minecraft, ChallengeResultPayload result,
+										 ChallengeCancelPayload cancelled) {
+		if (cancelled != null) {
+			return new BottomLine("– " + cancelled.solution(), GRAY);
+		}
 		if (result != null) {
 			if (result.correct()) {
 				return new BottomLine("✓ " + result.solution(), GREEN);

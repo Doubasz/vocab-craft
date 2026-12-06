@@ -76,6 +76,9 @@ All commands need operator rights. In singleplayer, that means a world with chea
 | `/vocabcraft trigger` | Start a challenge now |
 | `/vocabcraft vocab` | Start a vocab challenge now |
 | `/vocabcraft item` | Start an item challenge now |
+| `/vocabcraft skip` | End your challenge with no penalty and show the answer |
+| `/vocabcraft skip <players>` | Same, for other players (e.g. `@a`) |
+| `/vocabcraft reload` | Re-read `config.json`, the word lists and the item names without restarting |
 | `/vocabcraft decks` | List the word lists, ✓ = enabled |
 | `/vocabcraft config` | Show the current settings |
 | `/vocabcraft config levels n5 n4` | JLPT levels to be quizzed on |
@@ -93,8 +96,9 @@ Changes are saved right away.
 
 ## Configuration
 
-Settings live in `config/vocabcraft/config.json`. You can edit it by hand while the game is closed;
-values out of range are corrected when the game starts.
+Settings live in `config/vocabcraft/config.json`. You can edit it by hand, then run `/vocabcraft reload`
+(or restart). Values out of range are corrected. If the file has a mistake, reload keeps the previous
+settings and tells you what's wrong.
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -145,8 +149,8 @@ Put a `.json` file in `config/vocabcraft/decks/`. The file name is the deck id:
 - `alt` lists other accepted spellings.
 - `romaji` is optional; it is generated from the kana.
 
-Then enable it with `/vocabcraft config decks food jlpt_n5`. A broken file is skipped and reported in
-the game log instead of crashing the game.
+Run `/vocabcraft reload` to load it, then enable it with `/vocabcraft config decks food jlpt_n5`.
+A broken file is skipped and reported (in chat after a reload, and in the game log) instead of crashing the game.
 
 ## Development
 

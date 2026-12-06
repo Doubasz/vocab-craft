@@ -2,6 +2,15 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- Mod icon in the in-game mod list.
+- Own damage type for a failed challenge: dying from it shows "<player> forgot their Japanese".
+
+### Changed
+- Protection enchantments no longer reduce the heart penalty (armor already didn't).
+
 ## [0.1.0] - unreleased
 
 First public version, for Minecraft 26.3 (Fabric).

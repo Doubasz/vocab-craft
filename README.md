@@ -42,6 +42,9 @@ A challenge appears in a panel at the top of the screen, with a timer bar:
 Press **T** (chat), type your answer and press **Enter**. Your answer is hidden from chat. The game keeps
 running while you think, so find a safe spot.
 
+A bell rings when a challenge starts and a tick counts down the last 3 seconds. The sounds use the
+**Interface** volume slider, or turn them off with `/vocabcraft config sounds false`.
+
 | Result | What happens |
 |---|---|
 | Correct | Green panel, the answer is shown |
@@ -81,6 +84,7 @@ All commands need operator rights. In singleplayer, that means a world with chea
 | `/vocabcraft config interval 180 480` | A random time between 180 and 480 seconds |
 | `/vocabcraft config timeLimit 20` | Seconds to answer |
 | `/vocabcraft config showKana true` | Show the reading next to kanji: `食べる (たべる)` |
+| `/vocabcraft config sounds false` | Turn the quiz sounds off |
 | `/vocabcraft config weights 30 70` | How often item vs. vocab challenges come up |
 | `/vocabcraft config itemPenalty stack` | What you lose on a failed item challenge: `one` item, the whole `stack`, or `all` of that item |
 | `/vocabcraft config itemNames curated` | `curated`: the built-in item list. `all`: also every game item, if you generated the file (see [Development](#development)). |
@@ -98,6 +102,7 @@ values out of range are corrected when the game starts.
 | `joinGraceSeconds` | `60` | Time before the first challenge after joining |
 | `timeLimitSeconds` | `15` | Time to answer |
 | `showKanaHint` | `false` | Show the kana reading next to kanji |
+| `playSounds` | `true` | Quiz sounds (start bell, countdown, result) |
 | `itemChallengeWeight` / `vocabChallengeWeight` | `50` / `50` | Chance of each challenge type |
 | `itemPenaltyMode` | `STACK` | `ONE`, `STACK` or `ALL_OF_TYPE` |
 | `itemNames` | `ALL` | `CURATED` or `ALL` |

@@ -43,6 +43,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config interval &lt;min&gt; &lt;max&gt; random interval in [min, max]
  * /vocabcraft config timeLimit &lt;s&gt;         seconds to answer
  * /vocabcraft config showKana &lt;true|false&gt; show kana next to kanji
+ * /vocabcraft config sounds &lt;true|false&gt;   quiz sounds on or off
  * /vocabcraft config weights &lt;item&gt; &lt;vocab&gt; relative chance of item vs vocab challenges
  * /vocabcraft config itemPenalty one|stack|all  how much of the item is lost
  * /vocabcraft config itemNames all|curated  every item, or ~40 easy ones
@@ -88,6 +89,12 @@ public final class VocabCraftCommand {
 										.executes(ctx -> {
 											config.showKanaHint = BoolArgumentType.getBool(ctx, "enabled");
 											return saved(ctx, config, "Kana hint " + (config.showKanaHint ? "on" : "off"));
+										})))
+						.then(Commands.literal("sounds")
+								.then(Commands.argument("enabled", BoolArgumentType.bool())
+										.executes(ctx -> {
+											config.playSounds = BoolArgumentType.getBool(ctx, "enabled");
+											return saved(ctx, config, "Sounds " + (config.playSounds ? "on" : "off"));
 										})))
 						.then(Commands.literal("weights")
 								.then(Commands.argument("item", IntegerArgumentType.integer(0, MAX_WEIGHT))
@@ -230,6 +237,7 @@ public final class VocabCraftCommand {
 				.append(Component.literal("\n  interval: " + interval).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  timeLimit: " + config.timeLimitSeconds + "s").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  showKana: " + config.showKanaHint).withStyle(ChatFormatting.GRAY))
+				.append(Component.literal("\n  sounds: " + config.playSounds).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  weights: item " + config.itemChallengeWeight
 						+ " / vocab " + config.vocabChallengeWeight).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  itemPenalty: " + config.itemPenaltyMode.name().toLowerCase(Locale.ROOT))

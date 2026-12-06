@@ -20,6 +20,8 @@ Both work in both directions:
 
 After every challenge, the correct answer is shown, so a failure still teaches you something.
 
+**Long term:** more languages than Japanese (Korean, Chinese, Spanish, French…). See Phase 8.
+
 ---
 
 ## 2. Modding primer (how this will actually work)
@@ -307,10 +309,10 @@ For **English answers** (JP→EN):
 - **Done when:** `taberu`, `たべる`, `タベル`, `食べる` all pass; armor doesn't reduce damage.
 
 ### Phase 4 — Proper UI with packets (2–3 days)
-- [ ] Register the 3 payloads
+- [x] Register the payloads (2: challenge start + result; answers go through chat)
 - [ ] `QuizScreen`: prompt (big), item icon for item challenges, text field auto-focused, countdown bar, Enter to submit
 - [ ] Non-pausing screen (world keeps running → real pressure)
-- [ ] Result message + sounds
+- [x] Result message + sounds (server-side, UI category: bell, 3-2-1 countdown, level-up / bass + item break; `config sounds`)
 - [ ] **Test Japanese IME input early** in the text field; romaji must always work regardless
 - [ ] Keep chat answering as a config fallback (`inputMode: SCREEN | CHAT`)
 - **Done when:** the popup appears, counts down, and closes with the result.
@@ -337,6 +339,42 @@ For **English answers** (JP→EN):
 - Kanji reading mode: show 水 → type `mizu`
 - Furigana rendering in the prompt
 - Hardcore mode: timer shrinks as your streak grows
+
+### Phase 8 — More languages (long term)
+**Goal:** Vocab Craft becomes a language-learning mod, not only a Japanese one: Korean, Chinese, Spanish,
+French, German… Japanese stays the first and best-supported language.
+
+**What has to change**
+
+| Area | Today (Japanese only) | Multi-language |
+|---|---|---|
+| Answer matching | `KanaConverter` + `AnswerMatcher` hard-wired | A `Language` interface: `normalize(input)`, `readingForms(word)`, `toRomanization(reading)`; `JapaneseLanguage` wraps today's code |
+| Word format | `kanji` / `kana` / `romaji` | Neutral keys: `written` / `reading` / `romanization`. Old keys still read, so existing decks keep working |
+| Decks | Implicitly Japanese | `"language": "ja"` in each deck; bundled decks under `decks/<lang>/` |
+| Choosing | `enabledDecks` | `language` setting (server default) + per-player choice in multiplayer, stored with `PlayerStats` |
+| UI text | "SAY IT IN JAPANESE" hard-coded | Translation keys (`vocabcraft.prompt.to_target`) with the language name filled in; mod UI translated through `assets/vocabcraft/lang/` |
+| Item names | Curated Japanese list | One hand-written curated list per language (same licensing rule: never bundle Mojang's translations) |
+| Source language | English | Later: the player's own language as the "known" side (a French speaker learning Spanish) |
+
+**Per-language matching rules**
+- **Japanese**: today's rules (romaji/kana/kanji, long vowels, は/を…).
+- **Korean**: Hangul or Revised Romanization; compare by Hangul syllables (decompose to jamo for typo tolerance).
+- **Chinese**: Hanzi, or pinyin with tone marks, tone numbers (`shui3`) or no tones at all (configurable strictness); simplified and traditional both accepted.
+- **Spanish / French / German / Italian**: accents optional (`cafe` = `café`, configurable), leading articles ignored (el/la/los, le/la/les/l', der/die/das), German ß = ss, ä = ae.
+- Scripts the Minecraft font renders badly (right-to-left Arabic/Hebrew, Thai, Devanagari) are out of scope until tested.
+
+**Data**: each language needs a word list with a license that allows bundling (CEFR A1–C2 lists for European
+languages, HSK 1–6 for Chinese, TOPIK for Korean). Check every source's license before importing, like the JLPT lists.
+
+**Steps**
+1. Refactor with no behavior change: the `Language` interface, `JapaneseLanguage`, neutral word keys, `language` field in decks. All current tests must still pass.
+2. Add **one Latin-script language** (Spanish or French) first: cheapest way to prove the abstraction (no new script, only accent and article rules).
+3. Add **Korean**, then **Chinese**: new scripts and romanizations, with their own converter and unit tests.
+4. Per-player language choice and translated UI.
+
+**Rules for code written before Phase 8** (so we don't paint ourselves into a corner):
+- Don't add new "Japanese" assumptions outside `text/` and the decks; player-facing text should go through translation keys when it's touched.
+- New per-word data (stats, Leitner boxes) is keyed by deck id + word id, never by the Japanese text alone.
 
 ---
 
@@ -416,5 +454,6 @@ For **English answers** (JP→EN):
 | **Usable daily** | 4 | Real decks, smart matching, popup UI |
 | **Polished** | 5 | Configurable, robust, multiplayer-safe |
 | **Learning tool** | 6 | Stats, spaced repetition, Anki import |
+| **Multi-language** | 8 | Several target languages, per-player choice |
 
 Estimated time for phases 0–5: **~2 weeks of evenings**.

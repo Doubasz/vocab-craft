@@ -75,6 +75,8 @@ public final class ChallengeManager {
 					scheduler.scheduleNext(id, now);
 				} else if (now > challenge.deadlineTick()) {
 					fail(player, challenge, "Time's up!", "", now);
+				} else if (config.playSounds && isCountdownTick(challenge, now)) {
+					QuizSounds.countdown(player);
 				}
 			} else if (scheduler.isDue(id, now)) {
 				if (canReceiveChallenge(player)) {
@@ -130,6 +132,9 @@ public final class ChallengeManager {
 			challenge = Challenge.vocab(entry, direction, deadline, config.showKanaHint, synonyms);
 		}
 		active.put(player.getUUID(), challenge);
+		if (config.playSounds) {
+			QuizSounds.start(player);
+		}
 
 		if (ServerPlayNetworking.canSend(player, ChallengeStartPayload.TYPE)) {
 			ServerPlayNetworking.send(player, new ChallengeStartPayload(direction == Direction.EN_TO_JP,
@@ -179,6 +184,9 @@ public final class ChallengeManager {
 	private void succeed(ServerPlayer player, Challenge challenge, String answer, long now) {
 		active.remove(player.getUUID());
 		sendResult(player, true, answer, challenge, "");
+		if (config.playSounds) {
+			QuizSounds.correct(player);
+		}
 		player.sendSystemMessage(prefix()
 				.append(Component.literal("✓ Correct! ").withStyle(ChatFormatting.GREEN))
 				.append(Component.literal(challenge.solution()).withStyle(ChatFormatting.GRAY)));
@@ -190,6 +198,9 @@ public final class ChallengeManager {
 		Penalty penalty = challenge.type() == ChallengeType.ITEM ? itemPenalty : heartPenalty;
 		Component lost = penalty.apply(player, challenge);
 		sendResult(player, false, answer, challenge, lost.getString());
+		if (config.playSounds) {
+			QuizSounds.wrong(player, !lost.getString().equals(HeartPenalty.LOST_TEXT));
+		}
 		player.sendSystemMessage(prefix()
 				.append(Component.literal("✗ " + reason + " ").withStyle(ChatFormatting.RED))
 				.append(Component.literal(challenge.solution() + " ").withStyle(ChatFormatting.GRAY))
@@ -203,6 +214,13 @@ public final class ChallengeManager {
 			ServerPlayNetworking.send(player,
 					new ChallengeResultPayload(correct, answer.strip(), challenge.solution(), penalty));
 		}
+	}
+
+	/** True on the ticks where 3, 2 and 1 seconds are left (as shown to the player, without the latency grace). */
+	private static boolean isCountdownTick(Challenge challenge, long now) {
+		long left = challenge.deadlineTick() - VocabCraftConfig.LATENCY_GRACE_TICKS - now;
+		return left > 0 && left <= (long) QuizSounds.COUNTDOWN_SECONDS * VocabCraftConfig.TICKS_PER_SECOND
+				&& left % VocabCraftConfig.TICKS_PER_SECOND == 0;
 	}
 
 	private static boolean canReceiveChallenge(ServerPlayer player) {

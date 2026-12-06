@@ -54,6 +54,9 @@ public final class VocabCraftConfig {
 	/** Show the kana reading next to kanji, e.g. "食べる (たべる)" instead of "食べる". */
 	public boolean showKanaHint = false;
 
+	/** Play quiz sounds: a bell at the start, a countdown, then a reward or failure sound. */
+	public boolean playSounds = true;
+
 	/** Relative chance of an item challenge vs a vocab challenge. */
 	public int itemChallengeWeight = 50;
 	public int vocabChallengeWeight = 50;

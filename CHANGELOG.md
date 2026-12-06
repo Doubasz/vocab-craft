@@ -7,9 +7,15 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ### Added
 - Mod icon in the in-game mod list.
 - Own damage type for a failed challenge: dying from it shows "<player> forgot their Japanese".
+- Quiz sounds: a bell when a challenge starts, a 3-2-1 countdown tick, a reward sound when you're right and
+  a low note when you're wrong (plus a breaking sound when you lose the item). Turn them off with
+  `/vocabcraft config sounds false`, or down with the "Interface" volume slider.
 
 ### Changed
 - Protection enchantments no longer reduce the heart penalty (armor already didn't).
+
+### Fixed
+- The mod icon file was ignored by git, so builds from a fresh clone had no icon.
 
 ## [0.1.0] - unreleased
 

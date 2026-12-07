@@ -11,5 +11,6 @@ public final class VocabCraftNetworking {
 		PayloadTypeRegistry.clientboundPlay().register(ChallengeStartPayload.TYPE, ChallengeStartPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ChallengeResultPayload.TYPE, ChallengeResultPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ChallengeCancelPayload.TYPE, ChallengeCancelPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(ChallengeHintPayload.TYPE, ChallengeHintPayload.CODEC);
 	}
 }

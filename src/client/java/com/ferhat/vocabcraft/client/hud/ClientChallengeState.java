@@ -17,6 +17,7 @@ public final class ClientChallengeState {
 	private static ChallengeStartPayload challenge;
 	private static ChallengeResultPayload result;
 	private static ChallengeCancelPayload cancelled;
+	private static String hint;
 	private static int remainingTicks;
 	private static int resultTicks;
 
@@ -27,6 +28,7 @@ public final class ClientChallengeState {
 		challenge = payload;
 		result = null;
 		cancelled = null;
+		hint = null;
 		remainingTicks = payload.timeLimitTicks();
 	}
 
@@ -47,10 +49,22 @@ public final class ClientChallengeState {
 		resultTicks = RESULT_TICKS;
 	}
 
+	public static void showHint(String text) {
+		if (challenge != null && !isResolved()) {
+			hint = text;
+		}
+	}
+
 	public static void clear() {
 		challenge = null;
 		result = null;
 		cancelled = null;
+		hint = null;
+	}
+
+	/** The hint for the current challenge, or null. */
+	public static String hint() {
+		return hint;
 	}
 
 	/** Called every client tick while the game is not paused. */

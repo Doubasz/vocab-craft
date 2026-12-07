@@ -1,6 +1,7 @@
 package com.ferhat.vocabcraft.config;
 
 import com.ferhat.vocabcraft.VocabCraftMod;
+import com.ferhat.vocabcraft.challenge.HintMode;
 import com.ferhat.vocabcraft.penalty.ItemPenaltyMode;
 import com.ferhat.vocabcraft.vocab.ItemNames;
 import com.google.gson.Gson;
@@ -67,6 +68,9 @@ public final class VocabCraftConfig {
 
 	/** With spaced repetition: chance (0–100) that a challenge reviews a word already seen instead of a new one. */
 	public int reviewPercent = 40;
+
+	/** Hints: AUTO at half time (or with "?"), ASK only with "?", OFF. */
+	public HintMode hints = HintMode.AUTO;
 
 	/** Reward streaks of right answers with regeneration (and golden hearts for long streaks). */
 	public boolean streakRewards = true;
@@ -177,6 +181,9 @@ public final class VocabCraftConfig {
 		vocabChallengeWeight = clamp(vocabChallengeWeight, 0, MAX_WEIGHT);
 		if (itemChallengeWeight + vocabChallengeWeight == 0) {
 			vocabChallengeWeight = 1;
+		}
+		if (hints == null) {
+			hints = HintMode.AUTO;
 		}
 		if (itemPenaltyMode == null) {
 			itemPenaltyMode = ItemPenaltyMode.STACK;

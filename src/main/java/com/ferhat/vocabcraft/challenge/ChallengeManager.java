@@ -2,6 +2,7 @@ package com.ferhat.vocabcraft.challenge;
 
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.net.ChallengeCancelPayload;
+import com.ferhat.vocabcraft.net.ChallengeHintPayload;
 import com.ferhat.vocabcraft.net.ChallengeResultPayload;
 import com.ferhat.vocabcraft.net.ChallengeStartPayload;
 import com.ferhat.vocabcraft.penalty.HeartPenalty;
@@ -26,8 +27,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -47,6 +50,8 @@ public final class ChallengeManager {
 	private final Penalty heartPenalty;
 	private final Penalty itemPenalty;
 	private final Map<UUID, Challenge> active = new ConcurrentHashMap<>();
+	/** Players whose current challenge already showed a hint. */
+	private final Set<UUID> hinted = ConcurrentHashMap.newKeySet();
 
 	public ChallengeManager(VocabCraftConfig config, ChallengeScheduler scheduler, ItemChallengeFactory itemFactory,
 							VocabData data, PlayerStatsStore stats) {
@@ -90,8 +95,13 @@ public final class ChallengeManager {
 					cancel(player, "died", now);
 				} else if (now > challenge.deadlineTick()) {
 					fail(player, challenge, "", true, now);
-				} else if (config.playSounds && isCountdownTick(challenge, now)) {
-					QuizSounds.countdown(player);
+				} else {
+					if (config.playSounds && isCountdownTick(challenge, now)) {
+						QuizSounds.countdown(player);
+					}
+					if (config.hints == HintMode.AUTO && !hinted.contains(id) && isHalfTime(challenge, now)) {
+						showHint(player, challenge);
+					}
 				}
 			} else if (scheduler.isDue(id, now)) {
 				if (canReceiveChallenge(player)) {
@@ -152,6 +162,7 @@ public final class ChallengeManager {
 			challenge = Challenge.vocab(deckWord.deckId(), entry, direction, deadline, config.showKanaHint, synonyms);
 		}
 		active.put(player.getUUID(), challenge);
+		hinted.remove(player.getUUID());
 		if (config.playSounds) {
 			QuizSounds.start(player);
 		}
@@ -188,12 +199,46 @@ public final class ChallengeManager {
 			// Too late: tick() resolves it as a timeout. Still hide the message.
 			return true;
 		}
+		if (HINT_REQUESTS.contains(text.strip().toLowerCase(Locale.ROOT))) {
+			if (config.hints == HintMode.OFF) {
+				player.sendSystemMessage(prefix().append(Component.literal("Hints are turned off.")
+						.withStyle(ChatFormatting.GRAY)));
+			} else {
+				showHint(player, challenge);
+			}
+			return true;
+		}
 		if (challenge.isCorrect(text)) {
 			succeed(player, challenge, text, now);
 		} else {
 			fail(player, challenge, text, false, now);
 		}
 		return true;
+	}
+
+	/** Chat messages that ask for a hint instead of answering. */
+	private static final Set<String> HINT_REQUESTS = Set.of("?", "？", "hint");
+
+	/** Shows the hint on the panel (or in chat for players without the mod). Counted once per challenge. */
+	private void showHint(ServerPlayer player, Challenge challenge) {
+		if (hinted.add(player.getUUID())) {
+			stats.get(player.getUUID()).recordHint();
+			stats.save(player.getUUID());
+		}
+		String hint = challenge.hint();
+		if (ServerPlayNetworking.canSend(player, ChallengeHintPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new ChallengeHintPayload(hint));
+		} else {
+			player.sendSystemMessage(prefix()
+					.append(Component.literal("Hint: ").withStyle(ChatFormatting.YELLOW))
+					.append(Component.literal(hint).withStyle(ChatFormatting.WHITE)));
+		}
+	}
+
+	/** True once half the answer time has passed (as shown to the player, without the latency grace). */
+	private boolean isHalfTime(Challenge challenge, long now) {
+		long left = challenge.deadlineTick() - VocabCraftConfig.LATENCY_GRACE_TICKS - now;
+		return left <= (long) config.timeLimitSeconds * VocabCraftConfig.TICKS_PER_SECOND / 2;
 	}
 
 	/** True if the player has a challenge waiting for an answer. */
@@ -259,7 +304,7 @@ public final class ChallengeManager {
 	private void succeed(ServerPlayer player, Challenge challenge, String answer, long now) {
 		active.remove(player.getUUID());
 		PlayerStats playerStats = stats.get(player.getUUID());
-		playerStats.recordCorrect(challenge.wordKey(), challenge.solution());
+		playerStats.recordCorrect(challenge.wordKey(), challenge.solution(), hinted.remove(player.getUUID()));
 		stats.save(player.getUUID());
 		Optional<StreakReward> reward = config.streakRewards
 				? StreakReward.forStreak(playerStats.streak, config.streakRewardEvery) : Optional.empty();

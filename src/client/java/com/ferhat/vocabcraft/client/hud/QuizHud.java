@@ -19,7 +19,7 @@ import net.minecraft.world.item.ItemStack;
  *
  * <pre>
  * ┃ [icon] SAY IT IN JAPANESE           12s   (icon only for item challenges)
- * ┃ [ 2x ] water                              (2x scale)
+ * ┃ [ 2x ] water   hint: mi__                 (2x scale; hint at 1x once shown)
  * ┃ ██████████████░░░░░░░░░░░░░░░░░░░░░░
  * ┃ > mizu_
  * </pre>
@@ -33,6 +33,7 @@ public final class QuizHud implements HudElement {
 	private static final int BAR_HEIGHT = 3;
 	private static final float ICON_SCALE = 2.0F;
 	private static final int ICON_SIZE = Math.round(16 * ICON_SCALE);
+	private static final int HINT_GAP = 8;
 
 	private static final int BACKGROUND = 0xD0101014;
 	private static final int YELLOW = 0xFFF2C94C;
@@ -62,6 +63,9 @@ public final class QuizHud implements HudElement {
 		// Top-right corner: seconds left, then what was lost once resolved.
 		String corner = cancelled != null ? cancelled.reason() : result == null ? (remaining + 19) / 20 + "s" : result.penalty();
 		String prompt = challenge.prompt();
+		// The hint stays visible after the result, so it's clear the answer was helped
+		String hint = ClientChallengeState.hint() == null ? "" : "hint: " + ClientChallengeState.hint();
+		int hintSpace = hint.isEmpty() ? 0 : HINT_GAP + font.width(hint);
 		BottomLine bottom = bottomLine(minecraft, result, cancelled);
 		ItemStack icon = challenge.icon();
 		int iconSpace = icon.isEmpty() ? 0 : ICON_SIZE + PADDING;
@@ -70,7 +74,7 @@ public final class QuizHud implements HudElement {
 		int promptWidth = Math.round(font.width(prompt) * PROMPT_SCALE);
 		int maxContentWidth = graphics.guiWidth() - 2 * MARGIN - 2 * PADDING - ACCENT_WIDTH - iconSpace;
 		int contentWidth = Math.min(maxContentWidth, Math.max(MIN_CONTENT_WIDTH,
-				Math.max(promptWidth, font.width(header) + 16 + font.width(corner))));
+				Math.max(promptWidth + hintSpace, font.width(header) + 16 + font.width(corner))));
 		int width = ACCENT_WIDTH + PADDING + iconSpace + contentWidth + PADDING;
 		int height = PADDING + font.lineHeight + 4 + promptHeight + 6 + BAR_HEIGHT + 6 + font.lineHeight + PADDING;
 
@@ -105,9 +109,14 @@ public final class QuizHud implements HudElement {
 		graphics.pose().pushMatrix();
 		graphics.pose().translate(x, y);
 		graphics.pose().scale(PROMPT_SCALE, PROMPT_SCALE);
-		String fittedPrompt = font.plainSubstrByWidth(prompt, Math.round(contentWidth / PROMPT_SCALE));
+		String fittedPrompt = font.plainSubstrByWidth(prompt, Math.round((contentWidth - hintSpace) / PROMPT_SCALE));
 		graphics.text(font, fittedPrompt, 0, 0, challenge.toJapanese() ? WHITE : JAPANESE_PROMPT, true);
 		graphics.pose().popMatrix();
+		if (!hint.isEmpty()) {
+			// 1x, on the baseline of the 2x prompt
+			int hintX = x + Math.round(font.width(fittedPrompt) * PROMPT_SCALE) + HINT_GAP;
+			graphics.text(font, hint, hintX, y + promptHeight - font.lineHeight - 1, YELLOW, false);
+		}
 
 		// Time bar
 		y += promptHeight + 6;
@@ -139,7 +148,7 @@ public final class QuizHud implements HudElement {
 			return new BottomLine("> " + typed + (cursorVisible ? "_" : ""), WHITE);
 		}
 		return new BottomLine("press " + minecraft.options.keyChat.getTranslatedKeyMessage().getString()
-				+ " to answer", GRAY);
+				+ " to answer  ·  ? for a hint", GRAY);
 	}
 
 	/** Text currently typed in the chat box, or null if chat is closed or a command is being typed. */

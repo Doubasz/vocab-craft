@@ -52,6 +52,16 @@ A bell rings when a challenge starts and a tick counts down the last 3 seconds. 
 | Vocab challenge failed | You lose one heart (armor does not help) |
 | Item challenge failed | You lose the item, even if you moved it to another slot. Dropped it or put it in a chest? You lose a heart instead. |
 
+### Hints
+
+Stuck? A hint appears next to the prompt at half time, or right away if you type `?` in chat:
+
+- **Say it in Japanese**: the first syllable of the answer, `water` (mizu) → `mi__`.
+- **Say it in English**: the first letter of each word, `食べる` → `t_ e__`.
+
+A right answer after a hint still counts and keeps your streak, but the word doesn't move up a box in
+spaced repetition. Change it with `/vocabcraft config hints auto|ask|off`.
+
 ### Streak rewards
 
 Get several right in a row and you're rewarded (every 5 by default, `streakRewardEvery`):
@@ -120,6 +130,7 @@ means a world with cheats enabled.
 | `/vocabcraft config showKana true` | Show the reading next to kanji: `食べる (たべる)` |
 | `/vocabcraft config sounds false` | Turn the quiz sounds off |
 | `/vocabcraft config spacedRepetition false` | Every word equally likely, instead of missed words coming back more often |
+| `/vocabcraft config hints auto` | Hints: `auto` (at half time, or with `?`), `ask` (only with `?`) or `off` |
 | `/vocabcraft config streakRewards false` | Turn streak rewards off |
 | `/vocabcraft config streakRewards every 5` | A streak reward every 5 right answers in a row |
 | `/vocabcraft config reviewPercent 40` | Share of challenges that review words you've seen (the rest are new words) |
@@ -143,6 +154,7 @@ settings and tells you what's wrong.
 | `showKanaHint` | `false` | Show the kana reading next to kanji |
 | `playSounds` | `true` | Quiz sounds (start bell, countdown, result) |
 | `spacedRepetition` | `true` | Missed words come back more often |
+| `hints` | `AUTO` | `AUTO`, `ASK` or `OFF` |
 | `streakRewards` / `streakRewardEvery` | `true` / `5` | Rewards for right answers in a row |
 | `reviewPercent` | `40` | With spaced repetition: % of challenges that review a word you've seen |
 | `itemChallengeWeight` / `vocabChallengeWeight` | `50` / `50` | Chance of each challenge type |

@@ -2,42 +2,42 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] - 2026-12-07
+
+Learning update: the mod now remembers what you know.
 
 ### Added
-- Mod icon in the in-game mod list.
-- Own damage type for a failed challenge: dying from it shows "<player> forgot their Japanese".
-- Quiz sounds: a bell when a challenge starts, a 3-2-1 countdown tick, a reward sound when you're right and
-  a low note when you're wrong (plus a breaking sound when you lose the item). Turn them off with
-  `/vocabcraft config sounds false`, or down with the "Interface" volume slider.
-
-- `/vocabcraft skip [players]`: ends a challenge with no penalty and shows the answer.
-- `/vocabcraft reload`: re-reads `config.json`, the word lists and the item names without restarting, and
-  lists any problems in chat. A broken `config.json` keeps the previous settings.
-
-- `/vocabcraft stats [player]`: answered, accuracy, wrong / too slow / skipped, current and best streak,
-  hearts and items lost, and your 5 most missed words. Saved per world and per player in
-  `<world>/vocabcraft/players/`. Everyone can see their own stats; the other commands stay operator-only.
-- **Spaced repetition** (Leitner boxes 1–5): missed words come back more often, mastered words less;
-  40% of challenges review seen words, the rest are new (`reviewPercent`). Never the same word twice in a row.
+- **Spaced repetition** (Leitner boxes 1–5): missed words come back more often, mastered words less.
+  40% of challenges review words you've seen, the rest are new. Never the same word twice in a row.
   Also applies to the items in your inventory. `/vocabcraft config spacedRepetition | reviewPercent`.
 - **Hints**: the first syllable (to Japanese) or the first letter of each word (to English), shown next to
   the prompt at half time or when you type `?` in chat. A hinted right answer keeps the streak but doesn't
-  move the word up a box. `/vocabcraft config hints auto|ask|off`; hints used are counted in `/vocabcraft stats`.
+  move the word up a box. `/vocabcraft config hints auto|ask|off`.
 - **Streak rewards**: every 5 right answers in a row (configurable), Regeneration (5), Regeneration II (10),
   then Regeneration II + 2 golden hearts (15, 20…), with a special sound. The panel shows your streak (★ 5).
   `/vocabcraft config streakRewards true|false`, `/vocabcraft config streakRewards every <n>`.
-- `/vocabcraft stats` shows how many words are to relearn, learning and mastered.
+- **`/vocabcraft stats [player]`**: answered, accuracy, wrong / too slow / skipped / hints, current and best
+  streak, hearts and items lost, words to relearn / learning / mastered, and your 5 most missed words.
+  Saved per world and per player in `<world>/vocabcraft/players/`. Everyone can use it; the other commands
+  stay operator-only.
+- **Sounds**: a bell when a challenge starts, a 3-2-1 countdown tick, a chime when you're right and a low note
+  when you're wrong (plus a breaking sound when you lose the item). Interface volume slider;
+  `/vocabcraft config sounds false` to turn them off.
+- `/vocabcraft skip [players]`: ends a challenge with no penalty and shows the answer.
+- `/vocabcraft reload`: re-reads `config.json`, the word lists and the item names without restarting, and
+  lists any problems in chat.
+- Own damage type for a failed challenge: dying from it shows "<player> forgot their Japanese".
 - Your streak is shown in chat when you get several right in a row.
+- Mod icon in the mod list.
 
 ### Changed
-- Dying during a challenge now clears the quiz panel right away (it stayed until the timer ran out).
 - Protection enchantments no longer reduce the heart penalty (armor already didn't).
+- A broken `config.json` is no longer replaced with the defaults on reload; the previous settings are kept.
 
 ### Fixed
-- The mod icon file was ignored by git, so builds from a fresh clone had no icon.
+- Dying during a challenge now clears the quiz panel right away (it stayed until the timer ran out).
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-11-30
 
 First public version, for Minecraft 26.3 (Fabric).
 

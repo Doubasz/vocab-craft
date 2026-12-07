@@ -5,6 +5,7 @@ import com.ferhat.vocabcraft.challenge.ChallengeManager;
 import com.ferhat.vocabcraft.challenge.ChallengeType;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.penalty.ItemPenaltyMode;
+import com.ferhat.vocabcraft.stats.PlayerStats;
 import com.ferhat.vocabcraft.vocab.Deck;
 import com.ferhat.vocabcraft.vocab.ItemNames;
 import com.ferhat.vocabcraft.vocab.VocabData;
@@ -39,6 +40,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
 
 /**
  * <pre>
+ * /vocabcraft stats [player]              your results (another player's: operators only)
  * /vocabcraft trigger                      start a challenge now (type picked by weight)
  * /vocabcraft item                         start an item challenge now
  * /vocabcraft vocab                        start a vocab challenge now
@@ -57,6 +59,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config decks &lt;id&gt; ...       decks to be quizzed on (bundled or custom)
  * /vocabcraft decks                        list available decks
  * </pre>
+ * Every command except stats needs operator rights.
  * Changes are saved to config/vocabcraft/config.json immediately.
  */
 public final class VocabCraftCommand {
@@ -66,17 +69,22 @@ public final class VocabCraftCommand {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher,
 								ChallengeManager manager, VocabCraftConfig config, VocabData data) {
 		dispatcher.register(Commands.literal("vocabcraft")
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
-				.then(Commands.literal("trigger").executes(ctx -> trigger(ctx, manager, null)))
-				.then(Commands.literal("item").executes(ctx -> trigger(ctx, manager, ChallengeType.ITEM)))
-				.then(Commands.literal("vocab").executes(ctx -> trigger(ctx, manager, ChallengeType.VOCAB)))
-				.then(Commands.literal("skip")
+				// Everyone can see their own stats; everything else is for operators.
+				.then(Commands.literal("stats")
+						.executes(ctx -> stats(ctx, manager, ctx.getSource().getPlayerOrException()))
+						.then(Commands.argument("player", EntityArgument.player())
+								.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+								.executes(ctx -> stats(ctx, manager, EntityArgument.getPlayer(ctx, "player")))))
+				.then(op("trigger").executes(ctx -> trigger(ctx, manager, null)))
+				.then(op("item").executes(ctx -> trigger(ctx, manager, ChallengeType.ITEM)))
+				.then(op("vocab").executes(ctx -> trigger(ctx, manager, ChallengeType.VOCAB)))
+				.then(op("skip")
 						.executes(ctx -> skip(ctx, manager, List.of(ctx.getSource().getPlayerOrException())))
 						.then(Commands.argument("players", EntityArgument.players())
 								.executes(ctx -> skip(ctx, manager, EntityArgument.getPlayers(ctx, "players")))))
-				.then(Commands.literal("reload").executes(ctx -> reload(ctx, manager, config, data)))
-				.then(Commands.literal("decks").executes(ctx -> listDecks(ctx, config, data.vocab())))
-				.then(Commands.literal("config")
+				.then(op("reload").executes(ctx -> reload(ctx, manager, config, data)))
+				.then(op("decks").executes(ctx -> listDecks(ctx, config, data.vocab())))
+				.then(op("config")
 						.executes(ctx -> show(ctx, config))
 						.then(Commands.literal("interval")
 								.then(Commands.argument("seconds", IntegerArgumentType.integer(MIN_INTERVAL_LIMIT, MAX_INTERVAL_LIMIT))
@@ -125,6 +133,43 @@ public final class VocabCraftCommand {
 						.then(Commands.literal("decks")
 								.then(Commands.argument("decks", StringArgumentType.greedyString())
 										.executes(ctx -> setDecks(ctx, config, data.vocab(), StringArgumentType.getString(ctx, "decks")))))));
+	}
+
+	/** A subcommand only operators can use. */
+	private static LiteralArgumentBuilder<CommandSourceStack> op(String name) {
+		return Commands.literal(name).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+	}
+
+	private static int stats(CommandContext<CommandSourceStack> ctx, ChallengeManager manager, ServerPlayer player) {
+		PlayerStats stats = manager.stats().get(player.getUUID());
+		MutableComponent message = Component.literal("Vocab Craft stats: " + player.getName().getString())
+				.withStyle(ChatFormatting.AQUA);
+		if (stats.answered() == 0 && stats.skipped == 0) {
+			message.append(Component.literal("\n  No challenges yet in this world.").withStyle(ChatFormatting.GRAY));
+			ctx.getSource().sendSuccess(() -> message, false);
+			return 1;
+		}
+		message.append(line("Answered", stats.answered() + "  (" + stats.correct + " correct, "
+				+ stats.accuracyPercent() + "%)"));
+		message.append(line("Wrong", stats.wrong + "  ·  Too slow: " + stats.timeouts + "  ·  Skipped: " + stats.skipped));
+		message.append(line("Streak", stats.streak + "  (best " + stats.bestStreak + ")"));
+		message.append(line("Lost", stats.heartsLost + " ❤  ·  " + stats.itemsLost + " items"));
+		List<PlayerStats.Missed> missed = stats.mostMissed(5);
+		if (!missed.isEmpty()) {
+			message.append(Component.literal("\n  Most missed:").withStyle(ChatFormatting.YELLOW));
+			for (PlayerStats.Missed word : missed) {
+				message.append(Component.literal("\n    " + word.label()).withStyle(ChatFormatting.WHITE))
+						.append(Component.literal("  " + word.wrong() + "/" + word.asked() + " missed")
+								.withStyle(ChatFormatting.RED));
+			}
+		}
+		ctx.getSource().sendSuccess(() -> message, false);
+		return 1;
+	}
+
+	private static MutableComponent line(String label, String value) {
+		return Component.literal("\n  " + label + ": ").withStyle(ChatFormatting.GRAY)
+				.append(Component.literal(value).withStyle(ChatFormatting.WHITE));
 	}
 
 	/** "n5 n4", "N5,N4" or "5 4" → [jlpt_n5, jlpt_n4]. */
@@ -210,7 +255,7 @@ public final class VocabCraftCommand {
 		long now = source.getServer().getTickCount();
 		int skipped = 0;
 		for (ServerPlayer player : players) {
-			if (manager.cancel(player, "skipped", now)) {
+			if (manager.skip(player, now)) {
 				skipped++;
 			}
 		}

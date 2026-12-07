@@ -127,7 +127,7 @@ public final class VocabRepository {
 	 * Picks a random word: first a random enabled deck, then a random word in it, so a small level
 	 * is not drowned out by a big one (N5 + N1 → about half the words from each).
 	 */
-	public Optional<VocabEntry> randomWord(Collection<String> enabledDecks, RandomGenerator random) {
+	public Optional<DeckWord> randomWord(Collection<String> enabledDecks, RandomGenerator random) {
 		List<Deck> candidates = enabledDecks.stream()
 				.map(decks::get)
 				.filter(deck -> deck != null && !deck.words().isEmpty())
@@ -135,8 +135,8 @@ public final class VocabRepository {
 		if (candidates.isEmpty()) {
 			return Optional.empty();
 		}
-		List<VocabEntry> words = candidates.get(random.nextInt(candidates.size())).words();
-		return Optional.of(words.get(random.nextInt(words.size())));
+		Deck deck = candidates.get(random.nextInt(candidates.size()));
+		return Optional.of(new DeckWord(deck.id(), deck.words().get(random.nextInt(deck.words().size()))));
 	}
 
 	/**

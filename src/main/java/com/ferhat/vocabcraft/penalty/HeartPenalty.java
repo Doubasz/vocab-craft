@@ -20,14 +20,11 @@ public final class HeartPenalty implements Penalty {
 	public static final ResourceKey<DamageType> QUIZ_FAIL =
 			ResourceKey.create(Registries.DAMAGE_TYPE, Identifier.fromNamespaceAndPath(VocabCraftMod.MOD_ID, "quiz_fail"));
 
-	/** What the penalty returns, shown as "-1 ❤". */
-	public static final String LOST_TEXT = "-1 ❤";
-
 	@Override
-	public Component apply(ServerPlayer player, Challenge challenge) {
+	public PenaltyResult apply(ServerPlayer player, Challenge challenge) {
 		DamageSource source = new DamageSource(
 				player.level().registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(QUIZ_FAIL));
 		player.hurtServer(player.level(), source, VocabCraftConfig.HEART_PENALTY_DAMAGE);
-		return Component.literal(LOST_TEXT);
+		return new PenaltyResult(Component.literal("-1 ❤"), 1, 0);
 	}
 }

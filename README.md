@@ -52,6 +52,9 @@ A bell rings when a challenge starts and a tick counts down the last 3 seconds. 
 | Vocab challenge failed | You lose one heart (armor does not help) |
 | Item challenge failed | You lose the item, even if you moved it to another slot. Dropped it or put it in a chest? You lose a heart instead. |
 
+Your results are saved per world (`<world>/vocabcraft/players/`). See them with `/vocabcraft stats`;
+chat also shows your streak when you get several right in a row.
+
 No challenges happen in creative or spectator mode. Dying during a challenge cancels it with no penalty.
 
 ### What counts as a correct answer
@@ -69,10 +72,13 @@ Answers are compared by sound, not by exact spelling:
 
 ## Commands
 
-All commands need operator rights. In singleplayer, that means a world with cheats enabled.
+Everyone can use `/vocabcraft stats`. All other commands need operator rights; in singleplayer, that
+means a world with cheats enabled.
 
 | Command | What it does |
 |---|---|
+| `/vocabcraft stats` | Your results in this world: accuracy, streak, hearts and items lost, most missed words |
+| `/vocabcraft stats <player>` | Another player's results (operators only) |
 | `/vocabcraft trigger` | Start a challenge now |
 | `/vocabcraft vocab` | Start a vocab challenge now |
 | `/vocabcraft item` | Start an item challenge now |

@@ -107,7 +107,7 @@ class VocabRepositoryTest {
 		repository.deck("jlpt_n5").orElseThrow().words().forEach(word -> n5.add(word.id()));
 		Random random = new Random(42);
 		for (int i = 0; i < 200; i++) {
-			assertTrue(n5.contains(repository.randomWord(List.of("jlpt_n5"), random).orElseThrow().id()));
+			assertTrue(n5.contains(repository.randomWord(List.of("jlpt_n5"), random).orElseThrow().entry().id()));
 		}
 		assertTrue(repository.randomWord(List.of("does_not_exist"), random).isEmpty());
 	}

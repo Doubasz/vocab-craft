@@ -3,6 +3,7 @@ package com.ferhat.vocabcraft.command;
 import com.ferhat.vocabcraft.VocabCraftMod;
 import com.ferhat.vocabcraft.challenge.ChallengeManager;
 import com.ferhat.vocabcraft.challenge.ChallengeType;
+import com.ferhat.vocabcraft.challenge.HintMode;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.penalty.ItemPenaltyMode;
 import com.ferhat.vocabcraft.stats.PlayerStats;
@@ -55,6 +56,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config sounds &lt;true|false&gt;   quiz sounds on or off
  * /vocabcraft config spacedRepetition &lt;true|false&gt;  missed words come back more often
  * /vocabcraft config reviewPercent &lt;0-100&gt;  share of challenges that review seen words
+ * /vocabcraft config hints auto|ask|off    hint at half time / only with "?" in chat / never
  * /vocabcraft config streakRewards &lt;true|false&gt;  regeneration for streaks of right answers
  * /vocabcraft config streakRewards every &lt;n&gt;     a reward every n right answers in a row
  * /vocabcraft config weights &lt;item&gt; &lt;vocab&gt; relative chance of item vs vocab challenges
@@ -131,6 +133,10 @@ public final class VocabCraftCommand {
 											config.reviewPercent = IntegerArgumentType.getInteger(ctx, "percent");
 											return saved(ctx, config, config.reviewPercent + "% of challenges review words you've seen");
 										})))
+						.then(Commands.literal("hints")
+								.then(hints("auto", HintMode.AUTO, config))
+								.then(hints("ask", HintMode.ASK, config))
+								.then(hints("off", HintMode.OFF, config)))
 						.then(Commands.literal("streakRewards")
 								.then(Commands.argument("enabled", BoolArgumentType.bool())
 										.executes(ctx -> {
@@ -182,7 +188,8 @@ public final class VocabCraftCommand {
 		}
 		message.append(line("Answered", stats.answered() + "  (" + stats.correct + " correct, "
 				+ stats.accuracyPercent() + "%)"));
-		message.append(line("Wrong", stats.wrong + "  ·  Too slow: " + stats.timeouts + "  ·  Skipped: " + stats.skipped));
+		message.append(line("Wrong", stats.wrong + "  ·  Too slow: " + stats.timeouts + "  ·  Skipped: " + stats.skipped
+				+ "  ·  Hints: " + stats.hintsUsed));
 		message.append(line("Streak", stats.streak + "  (best " + stats.bestStreak + ")"));
 		message.append(line("Lost", stats.heartsLost + " ❤  ·  " + stats.itemsLost + " items"));
 		int[] boxes = stats.boxCounts();
@@ -250,6 +257,18 @@ public final class VocabCraftCommand {
 		}
 		ctx.getSource().sendSuccess(() -> message, false);
 		return 1;
+	}
+
+	private static LiteralArgumentBuilder<CommandSourceStack> hints(String name, HintMode mode, VocabCraftConfig config) {
+		String description = switch (mode) {
+			case AUTO -> "at half time, or by typing ? in chat";
+			case ASK -> "only by typing ? in chat";
+			case OFF -> "off";
+		};
+		return Commands.literal(name).executes(ctx -> {
+			config.hints = mode;
+			return saved(ctx, config, "Hints: " + description);
+		});
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> itemPenalty(String name, ItemPenaltyMode mode,
@@ -374,6 +393,8 @@ public final class VocabCraftCommand {
 				.append(Component.literal("\n  sounds: " + config.playSounds).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  spacedRepetition: " + config.spacedRepetition
 						+ " (review " + config.reviewPercent + "%)").withStyle(ChatFormatting.GRAY))
+				.append(Component.literal("\n  hints: " + config.hints.name().toLowerCase(Locale.ROOT))
+						.withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  streakRewards: " + config.streakRewards
 						+ " (every " + config.streakRewardEvery + ")").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  weights: item " + config.itemChallengeWeight

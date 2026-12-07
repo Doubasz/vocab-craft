@@ -21,6 +21,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - **Spaced repetition** (Leitner boxes 1–5): missed words come back more often, mastered words less;
   40% of challenges review seen words, the rest are new (`reviewPercent`). Never the same word twice in a row.
   Also applies to the items in your inventory. `/vocabcraft config spacedRepetition | reviewPercent`.
+- **Hints**: the first syllable (to Japanese) or the first letter of each word (to English), shown next to
+  the prompt at half time or when you type `?` in chat. A hinted right answer keeps the streak but doesn't
+  move the word up a box. `/vocabcraft config hints auto|ask|off`; hints used are counted in `/vocabcraft stats`.
 - **Streak rewards**: every 5 right answers in a row (configurable), Regeneration (5), Regeneration II (10),
   then Regeneration II + 2 golden hearts (15, 20…), with a special sound. The panel shows your streak (★ 5).
   `/vocabcraft config streakRewards true|false`, `/vocabcraft config streakRewards every <n>`.

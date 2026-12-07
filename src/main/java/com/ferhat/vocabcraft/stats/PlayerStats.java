@@ -14,6 +14,8 @@ public final class PlayerStats {
 	public int wrong;
 	public int timeouts;
 	public int skipped;
+	/** Hints shown. */
+	public int hintsUsed;
 	public int streak;
 	public int bestStreak;
 	public int heartsLost;
@@ -41,12 +43,24 @@ public final class PlayerStats {
 	}
 
 	public void recordCorrect(String wordKey, String label) {
+		recordCorrect(wordKey, label, false);
+	}
+
+	/**
+	 * A right answer. The streak continues either way; with a hint the word doesn't move up a box,
+	 * since it wasn't fully known (a new word goes to box 1).
+	 */
+	public void recordCorrect(String wordKey, String label, boolean hinted) {
 		correct++;
 		streak++;
 		bestStreak = Math.max(bestStreak, streak);
 		WordStats word = word(wordKey, label);
 		word.correct++;
-		word.box = SpacedRepetition.nextBox(word.box, true);
+		word.box = hinted ? Math.max(word.box, 1) : SpacedRepetition.nextBox(word.box, true);
+	}
+
+	public void recordHint() {
+		hintsUsed++;
 	}
 
 	/** A wrong answer or a timeout, with what it cost. */

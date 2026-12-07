@@ -5,6 +5,8 @@ import com.ferhat.vocabcraft.vocab.VocabEntry;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntPredicate;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -21,6 +23,10 @@ public record Challenge(VocabEntry entry, Direction direction, long deadlineTick
 	/** Deck id used in {@link #wordKey()} for item challenges. */
 	public static final String ITEMS_KEY = "items";
 
+	/** Leading consonants and the first vowel of a romaji word: "ta", "shi", "kyo", "a". */
+	private static final Pattern FIRST_SYLLABLE = Pattern.compile("[^aeiou]*[aeiou]");
+	/** Notes in parentheses: "(my) older sister (humble)". */
+	private static final Pattern NOTES = Pattern.compile("\\s*\\([^)]*\\)");
 	private static final Pattern KANA_ONLY = Pattern.compile("^[\\u3040-\\u30ffー]+$");
 
 	public Challenge {
@@ -97,6 +103,43 @@ public record Challenge(VocabEntry entry, Direction direction, long deadlineTick
 			case JP_TO_EN -> AnswerMatcher.matchesEnglish(answer, entry.en())
 					|| AnswerMatcher.matchesJapanese(answer, readingForms(entry));
 		};
+	}
+
+	/**
+	 * A hint that helps without giving the answer away:
+	 * EN→JP the first syllable of the romaji ("taberu" → "ta____"),
+	 * JP→EN the first letter of each English word ("to eat" → "t_ e__"). Never the reading, which is itself
+	 * an accepted answer in JP→EN. If that would show the whole answer (絵 = "e"), only its length is shown.
+	 */
+	public String hint() {
+		return switch (direction) {
+			case EN_TO_JP -> {
+				String romaji = entry.romaji().getFirst();
+				Matcher syllable = FIRST_SYLLABLE.matcher(romaji);
+				int shown = syllable.lookingAt() ? syllable.end() : 1;
+				yield mask(romaji, index -> index < shown);
+			}
+			case JP_TO_EN -> {
+				String meaning = NOTES.matcher(entry.en().getFirst()).replaceAll("").strip();
+				yield mask(meaning, index -> index == 0 || !Character.isLetterOrDigit(meaning.charAt(index - 1)));
+			}
+		};
+	}
+
+	/** Replaces hidden letters with "_"; spaces and punctuation stay. Hides everything if nothing would be hidden. */
+	private static String mask(String text, IntPredicate visible) {
+		StringBuilder hint = new StringBuilder();
+		boolean hidden = false;
+		for (int i = 0; i < text.length(); i++) {
+			char c = text.charAt(i);
+			if (Character.isLetterOrDigit(c) && !visible.test(i)) {
+				hint.append('_');
+				hidden = true;
+			} else {
+				hint.append(c);
+			}
+		}
+		return hidden ? hint.toString() : text.replaceAll("[\\p{L}\\p{N}]", "_");
 	}
 
 	/** Full answer shown after the challenge, e.g. "食べる = taberu / to eat". */

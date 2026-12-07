@@ -26,6 +26,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -52,6 +53,8 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config timeLimit &lt;s&gt;         seconds to answer
  * /vocabcraft config showKana &lt;true|false&gt; show kana next to kanji
  * /vocabcraft config sounds &lt;true|false&gt;   quiz sounds on or off
+ * /vocabcraft config spacedRepetition &lt;true|false&gt;  missed words come back more often
+ * /vocabcraft config reviewPercent &lt;0-100&gt;  share of challenges that review seen words
  * /vocabcraft config weights &lt;item&gt; &lt;vocab&gt; relative chance of item vs vocab challenges
  * /vocabcraft config itemPenalty one|stack|all  how much of the item is lost
  * /vocabcraft config itemNames all|curated  every item, or ~40 easy ones
@@ -114,6 +117,18 @@ public final class VocabCraftCommand {
 											config.playSounds = BoolArgumentType.getBool(ctx, "enabled");
 											return saved(ctx, config, "Sounds " + (config.playSounds ? "on" : "off"));
 										})))
+						.then(Commands.literal("spacedRepetition")
+								.then(Commands.argument("enabled", BoolArgumentType.bool())
+										.executes(ctx -> {
+											config.spacedRepetition = BoolArgumentType.getBool(ctx, "enabled");
+											return saved(ctx, config, "Spaced repetition " + (config.spacedRepetition ? "on" : "off"));
+										})))
+						.then(Commands.literal("reviewPercent")
+								.then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
+										.executes(ctx -> {
+											config.reviewPercent = IntegerArgumentType.getInteger(ctx, "percent");
+											return saved(ctx, config, config.reviewPercent + "% of challenges review words you've seen");
+										})))
 						.then(Commands.literal("weights")
 								.then(Commands.argument("item", IntegerArgumentType.integer(0, MAX_WEIGHT))
 										.then(Commands.argument("vocab", IntegerArgumentType.integer(0, MAX_WEIGHT))
@@ -154,6 +169,10 @@ public final class VocabCraftCommand {
 		message.append(line("Wrong", stats.wrong + "  ·  Too slow: " + stats.timeouts + "  ·  Skipped: " + stats.skipped));
 		message.append(line("Streak", stats.streak + "  (best " + stats.bestStreak + ")"));
 		message.append(line("Lost", stats.heartsLost + " ❤  ·  " + stats.itemsLost + " items"));
+		int[] boxes = stats.boxCounts();
+		int seen = Arrays.stream(boxes).sum();
+		message.append(line("Words", seen + " seen  ·  " + boxes[0] + " to relearn  ·  "
+				+ (boxes[1] + boxes[2] + boxes[3]) + " learning  ·  " + boxes[4] + " mastered"));
 		List<PlayerStats.Missed> missed = stats.mostMissed(5);
 		if (!missed.isEmpty()) {
 			message.append(Component.literal("\n  Most missed:").withStyle(ChatFormatting.YELLOW));
@@ -337,6 +356,8 @@ public final class VocabCraftCommand {
 				.append(Component.literal("\n  timeLimit: " + config.timeLimitSeconds + "s").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  showKana: " + config.showKanaHint).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  sounds: " + config.playSounds).withStyle(ChatFormatting.GRAY))
+				.append(Component.literal("\n  spacedRepetition: " + config.spacedRepetition
+						+ " (review " + config.reviewPercent + "%)").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  weights: item " + config.itemChallengeWeight
 						+ " / vocab " + config.vocabChallengeWeight).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  itemPenalty: " + config.itemPenaltyMode.name().toLowerCase(Locale.ROOT))

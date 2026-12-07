@@ -30,7 +30,7 @@ class PlayerStatsTest {
 		assertEquals(3, stats.streak);
 		stats.recordFailure(AU, "会う = au / to meet", false, 1, 0);
 		stats.recordFailure("items/minecraft:bread", "パン = pan / Bread", true, 0, 12);
-		stats.recordSkip();
+		stats.recordSkip("d/skipped");
 
 		assertEquals(3, stats.correct);
 		assertEquals(1, stats.wrong);
@@ -49,7 +49,7 @@ class PlayerStatsTest {
 	void skipKeepsTheStreak() {
 		PlayerStats stats = new PlayerStats();
 		stats.recordCorrect(TABERU, "食べる");
-		stats.recordSkip();
+		stats.recordSkip("d/skipped");
 		stats.recordCorrect(AU, "会う");
 		assertEquals(2, stats.streak);
 	}
@@ -97,7 +97,7 @@ class PlayerStatsTest {
 		PlayerStatsStore store = new PlayerStatsStore();
 		store.open(dir);
 		PlayerStats before = store.get(player);
-		before.recordSkip();
+		before.recordSkip("d/skipped");
 		store.close();
 		assertTrue(Files.exists(dir.resolve(player + ".json")));
 

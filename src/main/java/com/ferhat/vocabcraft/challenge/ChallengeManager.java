@@ -10,9 +10,11 @@ import com.ferhat.vocabcraft.penalty.Penalty;
 import com.ferhat.vocabcraft.penalty.PenaltyResult;
 import com.ferhat.vocabcraft.stats.PlayerStats;
 import com.ferhat.vocabcraft.stats.PlayerStatsStore;
+import com.ferhat.vocabcraft.stats.SpacedRepetition;
 import com.ferhat.vocabcraft.vocab.DeckWord;
 import com.ferhat.vocabcraft.vocab.VocabData;
 import com.ferhat.vocabcraft.vocab.VocabEntry;
+import com.ferhat.vocabcraft.vocab.VocabRepository;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -119,14 +121,18 @@ public final class ChallengeManager {
 				+ (long) timeLimit * VocabCraftConfig.TICKS_PER_SECOND
 				+ VocabCraftConfig.LATENCY_GRACE_TICKS;
 
-		Optional<ItemChallengeFactory.Pick> pick = type == ChallengeType.ITEM ? itemFactory.pick(player) : Optional.empty();
+		PlayerStats playerStats = stats.get(player.getUUID());
+		Optional<ItemChallengeFactory.Pick> pick = type == ChallengeType.ITEM
+				? itemFactory.pick(player, playerStats) : Optional.empty();
 		if (pick.isEmpty() && forcedType == ChallengeType.ITEM) {
 			return StartResult.NO_ELIGIBLE_ITEM;
 		}
-		Optional<DeckWord> word = pick.isEmpty() ? data.vocab().randomWord(config.enabledDecks, random) : Optional.empty();
+		Optional<DeckWord> word = pick.isEmpty()
+				? data.vocab().randomWord(config.enabledDecks, random, wordChooser(playerStats))
+				: Optional.empty();
 		if (pick.isEmpty() && word.isEmpty()) {
 			// No words to ask: try an item instead, unless VOCAB was forced.
-			pick = forcedType == null ? itemFactory.pick(player) : Optional.empty();
+			pick = forcedType == null ? itemFactory.pick(player, playerStats) : Optional.empty();
 			if (pick.isEmpty()) {
 				return StartResult.NO_WORDS;
 			}
@@ -200,10 +206,11 @@ public final class ChallengeManager {
 	 * @return false if the player had no active challenge
 	 */
 	public boolean skip(ServerPlayer player, long now) {
-		if (!cancel(player, "skipped", now)) {
+		Challenge challenge = active.get(player.getUUID());
+		if (challenge == null || !cancel(player, "skipped", now)) {
 			return false;
 		}
-		stats.get(player.getUUID()).recordSkip();
+		stats.get(player.getUUID()).recordSkip(challenge.wordKey());
 		stats.save(player.getUUID());
 		return true;
 	}
@@ -231,6 +238,15 @@ public final class ChallengeManager {
 
 	private static String capitalize(String text) {
 		return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
+	}
+
+	/** Spaced repetition inside the picked deck, or a plain random word when it is turned off. */
+	private VocabRepository.WordChooser wordChooser(PlayerStats playerStats) {
+		if (!config.spacedRepetition) {
+			return (deck, random) -> Optional.of(deck.words().get(random.nextInt(deck.words().size())));
+		}
+		return (deck, random) -> SpacedRepetition.pick(deck.words(), entry -> Challenge.wordKey(deck.id(), entry),
+				playerStats.words, config.reviewPercent, playerStats.lastWord, random);
 	}
 
 	private ChallengeType randomType(ThreadLocalRandom random) {

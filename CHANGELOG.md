@@ -18,6 +18,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `/vocabcraft stats [player]`: answered, accuracy, wrong / too slow / skipped, current and best streak,
   hearts and items lost, and your 5 most missed words. Saved per world and per player in
   `<world>/vocabcraft/players/`. Everyone can see their own stats; the other commands stay operator-only.
+- **Spaced repetition** (Leitner boxes 1–5): missed words come back more often, mastered words less;
+  40% of challenges review seen words, the rest are new (`reviewPercent`). Never the same word twice in a row.
+  Also applies to the items in your inventory. `/vocabcraft config spacedRepetition | reviewPercent`.
+- `/vocabcraft stats` shows how many words are to relearn, learning and mastered.
 - Your streak is shown in chat when you get several right in a row.
 
 ### Changed

@@ -38,13 +38,18 @@ public record Challenge(VocabEntry entry, Direction direction, long deadlineTick
 
 	public static Challenge vocab(String deckId, VocabEntry entry, Direction direction, long deadlineTick,
 								  boolean showKana, List<VocabEntry> synonyms) {
-		return new Challenge(entry, direction, deadlineTick, showKana, null, synonyms, deckId + "/" + entry.id());
+		return new Challenge(entry, direction, deadlineTick, showKana, null, synonyms, wordKey(deckId, entry));
 	}
 
 	public static Challenge item(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana,
 								 ItemTarget itemTarget) {
 		return new Challenge(entry, direction, deadlineTick, showKana, itemTarget, List.of(),
-				ITEMS_KEY + "/" + entry.id());
+				wordKey(ITEMS_KEY, entry));
+	}
+
+	/** Stats key of a word: "jlpt_n5/食べる|たべる", or "items/minecraft:bread" for an item. */
+	public static String wordKey(String deckId, VocabEntry entry) {
+		return deckId + "/" + entry.id();
 	}
 
 	public ChallengeType type() {

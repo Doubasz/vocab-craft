@@ -1,6 +1,8 @@
 package com.ferhat.vocabcraft.challenge;
 
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
+import com.ferhat.vocabcraft.stats.PlayerStats;
+import com.ferhat.vocabcraft.stats.SpacedRepetition;
 import com.ferhat.vocabcraft.vocab.ItemDictionary;
 import com.ferhat.vocabcraft.vocab.ItemNames;
 import com.ferhat.vocabcraft.vocab.VocabData;
@@ -31,8 +33,11 @@ public final class ItemChallengeFactory {
 	public record Pick(ItemTarget target, ItemStack stack, VocabEntry entry) {
 	}
 
-	/** Returns a random eligible item from hotbar, main inventory, armor and offhand, or empty if there is none. */
-	public Optional<Pick> pick(ServerPlayer player) {
+	/**
+	 * Returns an eligible item from hotbar, main inventory, armor and offhand, or empty if there is none.
+	 * With spaced repetition, items whose name the player often misses come up more often.
+	 */
+	public Optional<Pick> pick(ServerPlayer player, PlayerStats stats) {
 		ItemDictionary dictionary = config.itemNames == ItemNames.CURATED ? data.curatedItems() : data.allItems();
 		Inventory inventory = player.getInventory();
 		List<Pick> candidates = new ArrayList<>();
@@ -49,6 +54,17 @@ public final class ItemChallengeFactory {
 		if (candidates.isEmpty()) {
 			return Optional.empty();
 		}
-		return Optional.of(candidates.get(ThreadLocalRandom.current().nextInt(candidates.size())));
+		ThreadLocalRandom random = ThreadLocalRandom.current();
+		if (!config.spacedRepetition) {
+			return Optional.of(candidates.get(random.nextInt(candidates.size())));
+		}
+		// Not the same item twice in a row, if there is another choice
+		List<Pick> others = candidates.stream().filter(pick -> !key(pick).equals(stats.lastWord)).toList();
+		List<Pick> choices = others.isEmpty() ? candidates : others;
+		return SpacedRepetition.weighted(choices, pick -> SpacedRepetition.weight(stats.words.get(key(pick))), random);
+	}
+
+	private static String key(Pick pick) {
+		return Challenge.wordKey(Challenge.ITEMS_KEY, pick.entry());
 	}
 }

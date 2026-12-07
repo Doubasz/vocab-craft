@@ -60,6 +60,12 @@ public final class VocabCraftConfig {
 	/** Play quiz sounds: a bell at the start, a countdown, then a reward or failure sound. */
 	public boolean playSounds = true;
 
+	/** Leitner spaced repetition: missed words come back more often. Off = every word equally likely. */
+	public boolean spacedRepetition = true;
+
+	/** With spaced repetition: chance (0–100) that a challenge reviews a word already seen instead of a new one. */
+	public int reviewPercent = 40;
+
 	/** Relative chance of an item challenge vs a vocab challenge. */
 	public int itemChallengeWeight = 50;
 	public int vocabChallengeWeight = 50;
@@ -157,6 +163,7 @@ public final class VocabCraftConfig {
 		joinGraceSeconds = clamp(joinGraceSeconds, 0, MAX_INTERVAL_LIMIT);
 		retrySeconds = clamp(retrySeconds, MIN_INTERVAL_LIMIT, MAX_INTERVAL_LIMIT);
 		timeLimitSeconds = clamp(timeLimitSeconds, MIN_TIME_LIMIT, MAX_TIME_LIMIT);
+		reviewPercent = clamp(reviewPercent, 0, 100);
 		itemChallengeWeight = clamp(itemChallengeWeight, 0, MAX_WEIGHT);
 		vocabChallengeWeight = clamp(vocabChallengeWeight, 0, MAX_WEIGHT);
 		if (itemChallengeWeight + vocabChallengeWeight == 0) {

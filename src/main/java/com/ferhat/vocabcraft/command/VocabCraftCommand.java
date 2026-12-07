@@ -55,6 +55,8 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config sounds &lt;true|false&gt;   quiz sounds on or off
  * /vocabcraft config spacedRepetition &lt;true|false&gt;  missed words come back more often
  * /vocabcraft config reviewPercent &lt;0-100&gt;  share of challenges that review seen words
+ * /vocabcraft config streakRewards &lt;true|false&gt;  regeneration for streaks of right answers
+ * /vocabcraft config streakRewards every &lt;n&gt;     a reward every n right answers in a row
  * /vocabcraft config weights &lt;item&gt; &lt;vocab&gt; relative chance of item vs vocab challenges
  * /vocabcraft config itemPenalty one|stack|all  how much of the item is lost
  * /vocabcraft config itemNames all|curated  every item, or ~40 easy ones
@@ -129,6 +131,20 @@ public final class VocabCraftCommand {
 											config.reviewPercent = IntegerArgumentType.getInteger(ctx, "percent");
 											return saved(ctx, config, config.reviewPercent + "% of challenges review words you've seen");
 										})))
+						.then(Commands.literal("streakRewards")
+								.then(Commands.argument("enabled", BoolArgumentType.bool())
+										.executes(ctx -> {
+											config.streakRewards = BoolArgumentType.getBool(ctx, "enabled");
+											return saved(ctx, config, "Streak rewards " + (config.streakRewards ? "on" : "off"));
+										}))
+								.then(Commands.literal("every")
+										.then(Commands.argument("answers", IntegerArgumentType.integer(
+														VocabCraftConfig.MIN_STREAK_REWARD_EVERY, VocabCraftConfig.MAX_STREAK_REWARD_EVERY))
+												.executes(ctx -> {
+													config.streakRewardEvery = IntegerArgumentType.getInteger(ctx, "answers");
+													return saved(ctx, config, "A streak reward every "
+															+ config.streakRewardEvery + " right answers in a row");
+												}))))
 						.then(Commands.literal("weights")
 								.then(Commands.argument("item", IntegerArgumentType.integer(0, MAX_WEIGHT))
 										.then(Commands.argument("vocab", IntegerArgumentType.integer(0, MAX_WEIGHT))
@@ -358,6 +374,8 @@ public final class VocabCraftCommand {
 				.append(Component.literal("\n  sounds: " + config.playSounds).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  spacedRepetition: " + config.spacedRepetition
 						+ " (review " + config.reviewPercent + "%)").withStyle(ChatFormatting.GRAY))
+				.append(Component.literal("\n  streakRewards: " + config.streakRewards
+						+ " (every " + config.streakRewardEvery + ")").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  weights: item " + config.itemChallengeWeight
 						+ " / vocab " + config.vocabChallengeWeight).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  itemPenalty: " + config.itemPenaltyMode.name().toLowerCase(Locale.ROOT))

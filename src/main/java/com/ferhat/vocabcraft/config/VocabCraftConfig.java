@@ -37,6 +37,8 @@ public final class VocabCraftConfig {
 	public static final int MIN_TIME_LIMIT = 3;
 	public static final int MAX_TIME_LIMIT = 120;
 	public static final int MAX_WEIGHT = 1000;
+	public static final int MIN_STREAK_REWARD_EVERY = 2;
+	public static final int MAX_STREAK_REWARD_EVERY = 100;
 	public static final List<String> DEFAULT_DECKS = List.of("jlpt_n5");
 
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -65,6 +67,12 @@ public final class VocabCraftConfig {
 
 	/** With spaced repetition: chance (0–100) that a challenge reviews a word already seen instead of a new one. */
 	public int reviewPercent = 40;
+
+	/** Reward streaks of right answers with regeneration (and golden hearts for long streaks). */
+	public boolean streakRewards = true;
+
+	/** A reward every this many right answers in a row. */
+	public int streakRewardEvery = 5;
 
 	/** Relative chance of an item challenge vs a vocab challenge. */
 	public int itemChallengeWeight = 50;
@@ -164,6 +172,7 @@ public final class VocabCraftConfig {
 		retrySeconds = clamp(retrySeconds, MIN_INTERVAL_LIMIT, MAX_INTERVAL_LIMIT);
 		timeLimitSeconds = clamp(timeLimitSeconds, MIN_TIME_LIMIT, MAX_TIME_LIMIT);
 		reviewPercent = clamp(reviewPercent, 0, 100);
+		streakRewardEvery = clamp(streakRewardEvery, MIN_STREAK_REWARD_EVERY, MAX_STREAK_REWARD_EVERY);
 		itemChallengeWeight = clamp(itemChallengeWeight, 0, MAX_WEIGHT);
 		vocabChallengeWeight = clamp(vocabChallengeWeight, 0, MAX_WEIGHT);
 		if (itemChallengeWeight + vocabChallengeWeight == 0) {

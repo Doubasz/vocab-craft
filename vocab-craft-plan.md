@@ -330,7 +330,7 @@ For **English answers** (JP→EN):
 - [x] **Leitner spaced repetition**: each word has a box 1–5; fail → box 1; success → box +1. Weights 16/8/4/2/1 over seen words, `reviewPercent` (40%) seen vs new, no repeat in a row, items too
 - [ ] Anki CSV import
 - [ ] Hint system
-- [ ] Streak rewards (e.g. 5 correct in a row → regeneration for 5 s)
+- [x] Streak rewards: every 5 in a row (configurable) → Regeneration I (5), II (10), II + Absorption (15+); special sound; ★ streak on the panel
 
 ### Phase 7 — Stretch ideas
 - Conjugation challenges: "past form of 食べる?" → 食べた

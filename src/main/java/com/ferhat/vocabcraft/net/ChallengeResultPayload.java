@@ -13,7 +13,8 @@ import net.minecraft.resources.Identifier;
  * @param correct  whether the answer was accepted
  * @param answer   what the player typed, empty on timeout
  * @param solution full answer, e.g. "食べる = taberu / to eat"
- * @param penalty  what was lost, e.g. "-1 ❤" or "-12 Bread"; empty on success
+ * @param penalty  panel corner text: what was lost on failure ("-1 ❤", "-12 Bread"),
+ *                 the streak on success ("★ 5"), or empty
  */
 public record ChallengeResultPayload(boolean correct, String answer, String solution, String penalty)
 		implements CustomPacketPayload {

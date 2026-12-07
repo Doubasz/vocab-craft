@@ -52,6 +52,18 @@ A bell rings when a challenge starts and a tick counts down the last 3 seconds. 
 | Vocab challenge failed | You lose one heart (armor does not help) |
 | Item challenge failed | You lose the item, even if you moved it to another slot. Dropped it or put it in a chest? You lose a heart instead. |
 
+### Streak rewards
+
+Get several right in a row and you're rewarded (every 5 by default, `streakRewardEvery`):
+
+| Streak | Reward |
+|---|---|
+| 5 | Regeneration for 5 s (about 1 heart) |
+| 10 | Regeneration II for 5 s (about 2 hearts) |
+| 15, 20, … | Regeneration II for 5 s + 2 golden hearts for 30 s |
+
+A wrong answer or a timeout resets the streak; skipping doesn't.
+
 ### Spaced repetition
 
 The mod remembers how well you know each word (Leitner system). Every word you've seen sits in a box
@@ -108,6 +120,8 @@ means a world with cheats enabled.
 | `/vocabcraft config showKana true` | Show the reading next to kanji: `食べる (たべる)` |
 | `/vocabcraft config sounds false` | Turn the quiz sounds off |
 | `/vocabcraft config spacedRepetition false` | Every word equally likely, instead of missed words coming back more often |
+| `/vocabcraft config streakRewards false` | Turn streak rewards off |
+| `/vocabcraft config streakRewards every 5` | A streak reward every 5 right answers in a row |
 | `/vocabcraft config reviewPercent 40` | Share of challenges that review words you've seen (the rest are new words) |
 | `/vocabcraft config weights 30 70` | How often item vs. vocab challenges come up |
 | `/vocabcraft config itemPenalty stack` | What you lose on a failed item challenge: `one` item, the whole `stack`, or `all` of that item |
@@ -129,6 +143,7 @@ settings and tells you what's wrong.
 | `showKanaHint` | `false` | Show the kana reading next to kanji |
 | `playSounds` | `true` | Quiz sounds (start bell, countdown, result) |
 | `spacedRepetition` | `true` | Missed words come back more often |
+| `streakRewards` / `streakRewardEvery` | `true` / `5` | Rewards for right answers in a row |
 | `reviewPercent` | `40` | With spaced repetition: % of challenges that review a word you've seen |
 | `itemChallengeWeight` / `vocabChallengeWeight` | `50` / `50` | Chance of each challenge type |
 | `itemPenaltyMode` | `STACK` | `ONE`, `STACK` or `ALL_OF_TYPE` |

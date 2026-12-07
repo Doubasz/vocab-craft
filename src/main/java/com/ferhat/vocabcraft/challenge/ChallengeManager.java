@@ -8,6 +8,8 @@ import com.ferhat.vocabcraft.penalty.HeartPenalty;
 import com.ferhat.vocabcraft.penalty.ItemPenalty;
 import com.ferhat.vocabcraft.penalty.Penalty;
 import com.ferhat.vocabcraft.penalty.PenaltyResult;
+import com.ferhat.vocabcraft.reward.StreakReward;
+import com.ferhat.vocabcraft.reward.StreakRewards;
 import com.ferhat.vocabcraft.stats.PlayerStats;
 import com.ferhat.vocabcraft.stats.PlayerStatsStore;
 import com.ferhat.vocabcraft.stats.SpacedRepetition;
@@ -259,14 +261,26 @@ public final class ChallengeManager {
 		PlayerStats playerStats = stats.get(player.getUUID());
 		playerStats.recordCorrect(challenge.wordKey(), challenge.solution());
 		stats.save(player.getUUID());
-		sendResult(player, true, answer, challenge, "");
+		Optional<StreakReward> reward = config.streakRewards
+				? StreakReward.forStreak(playerStats.streak, config.streakRewardEvery) : Optional.empty();
+		reward.ifPresent(r -> StreakRewards.give(player, r));
+
+		// On the panel, the corner shows the streak once it is worth mentioning
+		sendResult(player, true, answer, challenge, playerStats.streak >= 2 ? "★ " + playerStats.streak : "");
 		if (config.playSounds) {
-			QuizSounds.correct(player);
+			if (reward.isPresent()) {
+				QuizSounds.streak(player);
+			} else {
+				QuizSounds.correct(player);
+			}
 		}
 		String streak = playerStats.streak >= 2 ? "(" + playerStats.streak + " in a row) " : "";
 		player.sendSystemMessage(prefix()
 				.append(Component.literal("✓ Correct! " + streak).withStyle(ChatFormatting.GREEN))
 				.append(Component.literal(challenge.solution()).withStyle(ChatFormatting.GRAY)));
+		reward.ifPresent(r -> player.sendSystemMessage(prefix()
+				.append(Component.literal("★ " + r.streak() + " in a row! ").withStyle(ChatFormatting.GOLD))
+				.append(Component.literal(r.tier().description()).withStyle(ChatFormatting.YELLOW))));
 		scheduler.scheduleNext(player.getUUID(), now);
 	}
 

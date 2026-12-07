@@ -3,13 +3,19 @@
 Learn Japanese while you play Minecraft. Every so often the game stops you with a quick vocabulary
 quiz. Answer in time, or pay for it.
 
-- **Vocab challenge**: translate a word from the JLPT lists (N5 to N1). Fail and you **lose a heart**.
+- **Vocab challenge**: translate a word from the JLPT lists (N5 to N1, 7,833 words). Fail and you **lose a heart**.
 - **Item challenge**: name an item from your inventory in Japanese. Fail and you **lose the item**.
 
 Both work in both directions: *"Say it in Japanese: water"* → `mizu` / `みず` / `水`, or
-*"Say it in English: 水"* → `water`.
+*"Say it in English: 水"* → `water`. After every challenge the full answer is shown
+(`水 = mizu / water`), so even a miss teaches you something.
 
-After every challenge the full answer is shown (`水 = mizu / water`), so even a miss teaches you something.
+It's built to make you actually learn:
+
+- **Spaced repetition**: the words you miss come back more often, the ones you know fade out.
+- **Hints** when you're stuck, at half time or by typing `?`.
+- **Streak rewards**: regeneration and golden hearts for right answers in a row.
+- **Stats** per world: accuracy, streaks, your most missed words.
 
 | | |
 |---|---|
@@ -26,7 +32,9 @@ After every challenge the full answer is shown (`水 = mizu / water`), so even a
 3. Start the game with the Fabric profile.
 
 **Multiplayer:** the mod must be on the **server**, which runs the quiz. Players should install it too, so
-they get the quiz panel. Players without it still get the questions in chat.
+they get the quiz panel. Players without it still get the questions, hints and results in chat.
+
+**Updating:** replace the old jar. Your settings are kept and new settings are added with their defaults.
 
 ## How to play
 
@@ -34,7 +42,7 @@ A challenge appears in a panel at the top of the screen, with a timer bar:
 
 ```
 ┃ [icon] SAY IT IN JAPANESE                 12s
-┃        water
+┃        water   hint: mi__
 ┃ ███████████████░░░░░░░░░░░░░░░░
 ┃ > mizu_
 ```
@@ -42,55 +50,17 @@ A challenge appears in a panel at the top of the screen, with a timer bar:
 Press **T** (chat), type your answer and press **Enter**. Your answer is hidden from chat. The game keeps
 running while you think, so find a safe spot.
 
-A bell rings when a challenge starts and a tick counts down the last 3 seconds. The sounds use the
-**Interface** volume slider, or turn them off with `/vocabcraft config sounds false`.
-
 | Result | What happens |
 |---|---|
 | Correct | Green panel, the answer is shown |
 | Wrong or too slow | Red panel, the answer is shown, and you pay the penalty |
-| Vocab challenge failed | You lose one heart (armor does not help) |
+| Vocab challenge failed | You lose one heart. Armor and Protection don't help. |
 | Item challenge failed | You lose the item, even if you moved it to another slot. Dropped it or put it in a chest? You lose a heart instead. |
 
-### Hints
-
-Stuck? A hint appears next to the prompt at half time, or right away if you type `?` in chat:
-
-- **Say it in Japanese**: the first syllable of the answer, `water` (mizu) → `mi__`.
-- **Say it in English**: the first letter of each word, `食べる` → `t_ e__`.
-
-A right answer after a hint still counts and keeps your streak, but the word doesn't move up a box in
-spaced repetition. Change it with `/vocabcraft config hints auto|ask|off`.
-
-### Streak rewards
-
-Get several right in a row and you're rewarded (every 5 by default, `streakRewardEvery`):
-
-| Streak | Reward |
-|---|---|
-| 5 | Regeneration for 5 s (about 1 heart) |
-| 10 | Regeneration II for 5 s (about 2 hearts) |
-| 15, 20, … | Regeneration II for 5 s + 2 golden hearts for 30 s |
-
-A wrong answer or a timeout resets the streak; skipping doesn't.
-
-### Spaced repetition
-
-The mod remembers how well you know each word (Leitner system). Every word you've seen sits in a box
-from 1 to 5: a miss sends it back to box 1, a right answer moves it up one box. When a challenge comes:
-
-- 40% of the time (`reviewPercent`), it's a word you've already seen. A word in box 1 comes up 16 times
-  more often than a word in box 5, so the words you miss come back soon and the ones you know fade out.
-- The rest of the time, it's a new word.
-- Never the same word twice in a row.
-
-Items in your inventory work the same way: the ones whose name you miss are asked about more often.
-`/vocabcraft stats` shows how many words are to relearn (box 1), learning (2–4) and mastered (5).
-
-Your results are saved per world (`<world>/vocabcraft/players/`). See them with `/vocabcraft stats`;
-chat also shows your streak when you get several right in a row.
-
-No challenges happen in creative or spectator mode. Dying during a challenge cancels it with no penalty.
+- No challenges happen in creative or spectator mode.
+- Dying during a challenge cancels it with no penalty.
+- A bell rings when a challenge starts and a tick counts down the last 3 seconds. The sounds follow the
+  **Interface** volume slider.
 
 ### What counts as a correct answer
 
@@ -105,40 +75,102 @@ Answers are compared by sound, not by exact spelling:
 - **"Say it in English"** also accepts the reading: 食べる → `to eat` or `taberu`.
 - **"Say it in Japanese"** accepts any word with the same meaning in your levels: "blue" → `ao` (青) or `aoi` (青い).
 
+### Hints
+
+Stuck? A hint appears next to the prompt at half time, or right away if you type `?` in chat:
+
+- **Say it in Japanese**: the first syllable of the answer, `water` (mizu) → `mi__`.
+- **Say it in English**: the first letter of each word, `食べる` → `t_ e__`.
+
+A right answer after a hint still counts and keeps your streak, but the word doesn't move up a box in
+spaced repetition. Change it with `/vocabcraft config hints auto|ask|off`.
+
+### Streak rewards
+
+Get several right in a row and you're rewarded (every 5 by default):
+
+| Streak | Reward |
+|---|---|
+| 5 | Regeneration for 5 s (about 1 heart) |
+| 10 | Regeneration II for 5 s (about 2 hearts) |
+| 15, 20, … | Regeneration II for 5 s + 2 golden hearts for 30 s |
+
+A wrong answer or a timeout resets the streak; skipping doesn't.
+
+### Spaced repetition
+
+The mod remembers how well you know each word (Leitner system). Every word you've seen sits in a box
+from 1 to 5: a miss sends it back to box 1, a right answer moves it up one box. When a challenge comes:
+
+- 40% of the time, it's a word you've already seen. A word in box 1 comes up 16 times more often than a
+  word in box 5, so the words you miss come back soon and the ones you know fade out.
+- The rest of the time, it's a new word.
+- Never the same word twice in a row.
+
+Items in your inventory work the same way: the ones whose name you miss are asked about more often.
+
+### Your stats
+
+Type `/vocabcraft stats` (no cheats needed):
+
+```
+Vocab Craft stats: Steve
+  Answered: 42  (31 correct, 74%)
+  Wrong: 7  ·  Too slow: 4  ·  Skipped: 1  ·  Hints: 6
+  Streak: 3  (best 9)
+  Lost: 8 ❤  ·  23 items
+  Words: 47 seen  ·  5 to relearn  ·  30 learning  ·  12 mastered
+  Most missed:
+    会う = au / to meet  3/4 missed
+```
+
+Stats are saved per world and per player, in `<world>/vocabcraft/players/`.
+
 ## Commands
 
 Everyone can use `/vocabcraft stats`. All other commands need operator rights; in singleplayer, that
-means a world with cheats enabled.
+means a world with cheats enabled. Settings are saved right away.
 
 | Command | What it does |
 |---|---|
-| `/vocabcraft stats` | Your results in this world: accuracy, streak, hearts and items lost, most missed words |
+| `/vocabcraft stats` | Your results in this world |
 | `/vocabcraft stats <player>` | Another player's results (operators only) |
 | `/vocabcraft trigger` | Start a challenge now |
-| `/vocabcraft vocab` | Start a vocab challenge now |
-| `/vocabcraft item` | Start an item challenge now |
-| `/vocabcraft skip` | End your challenge with no penalty and show the answer |
-| `/vocabcraft skip <players>` | Same, for other players (e.g. `@a`) |
+| `/vocabcraft vocab` / `item` | Start a vocab / item challenge now |
+| `/vocabcraft skip [players]` | End a challenge with no penalty and show the answer |
 | `/vocabcraft reload` | Re-read `config.json`, the word lists and the item names without restarting |
 | `/vocabcraft decks` | List the word lists, ✓ = enabled |
 | `/vocabcraft config` | Show the current settings |
+
+**What you're asked**
+
+| Command | What it does |
+|---|---|
 | `/vocabcraft config levels n5 n4` | JLPT levels to be quizzed on |
 | `/vocabcraft config decks <id> …` | Word lists to be quizzed on, including your own |
+| `/vocabcraft config weights 30 70` | How often item vs. vocab challenges come up |
+| `/vocabcraft config itemNames curated` | `curated`: the built-in item list. `all`: also every game item, if you generated the file (see [Development](#development)) |
+| `/vocabcraft config showKana true` | Show the reading next to kanji: `食べる (たべる)` |
+
+**Timing and difficulty**
+
+| Command | What it does |
+|---|---|
 | `/vocabcraft config interval 300` | Seconds between challenges |
 | `/vocabcraft config interval 180 480` | A random time between 180 and 480 seconds |
 | `/vocabcraft config timeLimit 20` | Seconds to answer |
-| `/vocabcraft config showKana true` | Show the reading next to kanji: `食べる (たべる)` |
-| `/vocabcraft config sounds false` | Turn the quiz sounds off |
+| `/vocabcraft config itemPenalty stack` | What you lose on a failed item challenge: `one` item, the whole `stack`, or `all` of that item |
+| `/vocabcraft config hints auto` | `auto` (at half time, or with `?`), `ask` (only with `?`) or `off` |
+
+**Learning and rewards**
+
+| Command | What it does |
+|---|---|
 | `/vocabcraft config spacedRepetition false` | Every word equally likely, instead of missed words coming back more often |
-| `/vocabcraft config hints auto` | Hints: `auto` (at half time, or with `?`), `ask` (only with `?`) or `off` |
+| `/vocabcraft config reviewPercent 40` | Share of challenges that review words you've seen (the rest are new) |
 | `/vocabcraft config streakRewards false` | Turn streak rewards off |
 | `/vocabcraft config streakRewards every 5` | A streak reward every 5 right answers in a row |
-| `/vocabcraft config reviewPercent 40` | Share of challenges that review words you've seen (the rest are new words) |
-| `/vocabcraft config weights 30 70` | How often item vs. vocab challenges come up |
-| `/vocabcraft config itemPenalty stack` | What you lose on a failed item challenge: `one` item, the whole `stack`, or `all` of that item |
-| `/vocabcraft config itemNames curated` | `curated`: the built-in item list. `all`: also every game item, if you generated the file (see [Development](#development)). |
-
-Changes are saved right away.
+| `/vocabcraft config sounds false` | Turn the quiz sounds off |
 
 ## Configuration
 
@@ -150,13 +182,14 @@ settings and tells you what's wrong.
 |---|---|---|
 | `minIntervalSeconds` / `maxIntervalSeconds` | `180` / `480` | Time between challenges: a random value in between (3–8 minutes) |
 | `joinGraceSeconds` | `60` | Time before the first challenge after joining |
+| `retrySeconds` | `30` | Retry delay when a challenge can't start (dead, creative, spectator) |
 | `timeLimitSeconds` | `15` | Time to answer |
 | `showKanaHint` | `false` | Show the kana reading next to kanji |
+| `hints` | `AUTO` | `AUTO`, `ASK` or `OFF` |
 | `playSounds` | `true` | Quiz sounds (start bell, countdown, result) |
 | `spacedRepetition` | `true` | Missed words come back more often |
-| `hints` | `AUTO` | `AUTO`, `ASK` or `OFF` |
-| `streakRewards` / `streakRewardEvery` | `true` / `5` | Rewards for right answers in a row |
 | `reviewPercent` | `40` | With spaced repetition: % of challenges that review a word you've seen |
+| `streakRewards` / `streakRewardEvery` | `true` / `5` | Rewards for right answers in a row |
 | `itemChallengeWeight` / `vocabChallengeWeight` | `50` / `50` | Chance of each challenge type |
 | `itemPenaltyMode` | `STACK` | `ONE`, `STACK` or `ALL_OF_TYPE` |
 | `itemNames` | `ALL` | `CURATED` or `ALL` |
@@ -225,12 +258,16 @@ The code is organized by feature under `src/main/java/com/ferhat/vocabcraft/`:
 
 | Package | Contents |
 |---|---|
-| `challenge` | Scheduling, challenges, answer checking |
+| `challenge` | Scheduling, challenges, answer checking, hints, sounds |
 | `text` | Kana conversion and answer matching |
 | `vocab` | Decks and item names |
+| `stats` | Player stats and spaced repetition |
 | `penalty` | Heart and item penalties |
+| `reward` | Streak rewards |
+| `command` | `/vocabcraft` |
+| `config` | `config.json` |
 | `net` | Server → client packets |
-| `client/hud` | The quiz panel |
+| `client/hud` (in `src/client`) | The quiz panel |
 
 The server decides everything; the client only shows the panel.
 

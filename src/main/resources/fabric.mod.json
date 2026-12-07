@@ -3,7 +3,7 @@
 	"id": "vocabcraft",
 	"version": "${version}",
 	"name": "Vocab Craft",
-	"description": "Learn Japanese while you play. Random vocabulary quizzes from the JLPT lists (N5–N1) and about your own items: answer in romaji, kana or kanji, or lose a heart or the item.",
+	"description": "Learn Japanese while you play. Random vocabulary quizzes from the JLPT lists (N5–N1) and about your own items: answer in romaji, kana or kanji, or lose a heart or the item. With spaced repetition, hints, streak rewards and stats.",
 	"authors": ["Ferhat"],
 	"contact": {
 		"homepage": "https://github.com/Doubasz/vocab-craft",

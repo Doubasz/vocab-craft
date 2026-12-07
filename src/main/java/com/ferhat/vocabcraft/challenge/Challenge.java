@@ -14,9 +14,13 @@ import java.util.regex.Pattern;
  * @param showKana     show the kana reading next to kanji
  * @param itemTarget   the inventory item at stake, or {@code null} for a vocab challenge
  * @param synonyms     other words with the same meaning, also accepted in EN→JP (青い for "blue" → 青)
+ * @param wordKey      stable key for per-word stats: "&lt;deck id&gt;/&lt;word id&gt;", or "items/&lt;item id&gt;"
  */
 public record Challenge(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana,
-						ItemTarget itemTarget, List<VocabEntry> synonyms) {
+						ItemTarget itemTarget, List<VocabEntry> synonyms, String wordKey) {
+	/** Deck id used in {@link #wordKey()} for item challenges. */
+	public static final String ITEMS_KEY = "items";
+
 	private static final Pattern KANA_ONLY = Pattern.compile("^[\\u3040-\\u30ffー]+$");
 
 	public Challenge {
@@ -29,12 +33,18 @@ public record Challenge(VocabEntry entry, Direction direction, long deadlineTick
 
 	public static Challenge vocab(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana,
 								  List<VocabEntry> synonyms) {
-		return new Challenge(entry, direction, deadlineTick, showKana, null, synonyms);
+		return vocab("unknown", entry, direction, deadlineTick, showKana, synonyms);
+	}
+
+	public static Challenge vocab(String deckId, VocabEntry entry, Direction direction, long deadlineTick,
+								  boolean showKana, List<VocabEntry> synonyms) {
+		return new Challenge(entry, direction, deadlineTick, showKana, null, synonyms, deckId + "/" + entry.id());
 	}
 
 	public static Challenge item(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana,
 								 ItemTarget itemTarget) {
-		return new Challenge(entry, direction, deadlineTick, showKana, itemTarget, List.of());
+		return new Challenge(entry, direction, deadlineTick, showKana, itemTarget, List.of(),
+				ITEMS_KEY + "/" + entry.id());
 	}
 
 	public ChallengeType type() {

@@ -27,7 +27,7 @@ public final class ItemPenalty implements Penalty {
 	}
 
 	@Override
-	public Component apply(ServerPlayer player, Challenge challenge) {
+	public PenaltyResult apply(ServerPlayer player, Challenge challenge) {
 		ItemTarget target = challenge.itemTarget();
 		if (target == null) {
 			return fallback.apply(player, challenge);
@@ -44,7 +44,7 @@ public final class ItemPenalty implements Penalty {
 			return fallback.apply(player, challenge);
 		}
 		player.getInventory().setChanged();
-		return Component.literal("-" + removed + " ").append(name);
+		return new PenaltyResult(Component.literal("-" + removed + " ").append(name), 0, removed);
 	}
 
 	/** Removes up to {@code amount} from one stack: the original slot first, then any slot, then the cursor. */

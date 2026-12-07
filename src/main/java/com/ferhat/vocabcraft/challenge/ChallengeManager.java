@@ -7,6 +7,10 @@ import com.ferhat.vocabcraft.net.ChallengeStartPayload;
 import com.ferhat.vocabcraft.penalty.HeartPenalty;
 import com.ferhat.vocabcraft.penalty.ItemPenalty;
 import com.ferhat.vocabcraft.penalty.Penalty;
+import com.ferhat.vocabcraft.penalty.PenaltyResult;
+import com.ferhat.vocabcraft.stats.PlayerStats;
+import com.ferhat.vocabcraft.stats.PlayerStatsStore;
+import com.ferhat.vocabcraft.vocab.DeckWord;
 import com.ferhat.vocabcraft.vocab.VocabData;
 import com.ferhat.vocabcraft.vocab.VocabEntry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -35,16 +39,18 @@ public final class ChallengeManager {
 	private final ChallengeScheduler scheduler;
 	private final ItemChallengeFactory itemFactory;
 	private final VocabData data;
+	private final PlayerStatsStore stats;
 	private final Penalty heartPenalty;
 	private final Penalty itemPenalty;
 	private final Map<UUID, Challenge> active = new ConcurrentHashMap<>();
 
 	public ChallengeManager(VocabCraftConfig config, ChallengeScheduler scheduler, ItemChallengeFactory itemFactory,
-							VocabData data) {
+							VocabData data, PlayerStatsStore stats) {
 		this.config = config;
 		this.scheduler = scheduler;
 		this.itemFactory = itemFactory;
 		this.data = data;
+		this.stats = stats;
 		this.heartPenalty = new HeartPenalty();
 		this.itemPenalty = new ItemPenalty(config, heartPenalty);
 	}
@@ -60,6 +66,11 @@ public final class ChallengeManager {
 	public void onDisconnect(ServerPlayer player) {
 		active.remove(player.getUUID());
 		scheduler.remove(player.getUUID());
+		stats.unload(player.getUUID());
+	}
+
+	public PlayerStatsStore stats() {
+		return stats;
 	}
 
 	/** Called at the end of every server tick. */
@@ -74,7 +85,7 @@ public final class ChallengeManager {
 					// Died during the challenge: cancel without penalty.
 					cancel(player, "died", now);
 				} else if (now > challenge.deadlineTick()) {
-					fail(player, challenge, "Time's up!", "", now);
+					fail(player, challenge, "", true, now);
 				} else if (config.playSounds && isCountdownTick(challenge, now)) {
 					QuizSounds.countdown(player);
 				}
@@ -112,7 +123,7 @@ public final class ChallengeManager {
 		if (pick.isEmpty() && forcedType == ChallengeType.ITEM) {
 			return StartResult.NO_ELIGIBLE_ITEM;
 		}
-		Optional<VocabEntry> word = pick.isEmpty() ? data.vocab().randomWord(config.enabledDecks, random) : Optional.empty();
+		Optional<DeckWord> word = pick.isEmpty() ? data.vocab().randomWord(config.enabledDecks, random) : Optional.empty();
 		if (pick.isEmpty() && word.isEmpty()) {
 			// No words to ask: try an item instead, unless VOCAB was forced.
 			pick = forcedType == null ? itemFactory.pick(player) : Optional.empty();
@@ -127,9 +138,10 @@ public final class ChallengeManager {
 			challenge = Challenge.item(pick.get().entry(), direction, deadline, config.showKanaHint, pick.get().target());
 			icon = pick.get().stack();
 		} else {
-			VocabEntry entry = word.orElseThrow();
+			DeckWord deckWord = word.orElseThrow();
+			VocabEntry entry = deckWord.entry();
 			List<VocabEntry> synonyms = direction == Direction.EN_TO_JP ? data.vocab().synonyms(entry, config.enabledDecks) : List.of();
-			challenge = Challenge.vocab(entry, direction, deadline, config.showKanaHint, synonyms);
+			challenge = Challenge.vocab(deckWord.deckId(), entry, direction, deadline, config.showKanaHint, synonyms);
 		}
 		active.put(player.getUUID(), challenge);
 		if (config.playSounds) {
@@ -171,7 +183,7 @@ public final class ChallengeManager {
 		if (challenge.isCorrect(text)) {
 			succeed(player, challenge, text, now);
 		} else {
-			fail(player, challenge, "Wrong!", text, now);
+			fail(player, challenge, text, false, now);
 		}
 		return true;
 	}
@@ -182,12 +194,27 @@ public final class ChallengeManager {
 	}
 
 	/**
-	 * Ends the player's challenge with no penalty and shows the answer (/vocabcraft skip, death).
+	 * /vocabcraft skip: ends the player's challenge with no penalty and shows the answer. Counted in the stats
+	 * as skipped; the streak is kept.
+	 *
+	 * @return false if the player had no active challenge
+	 */
+	public boolean skip(ServerPlayer player, long now) {
+		if (!cancel(player, "skipped", now)) {
+			return false;
+		}
+		stats.get(player.getUUID()).recordSkip();
+		stats.save(player.getUUID());
+		return true;
+	}
+
+	/**
+	 * Ends the player's challenge with no penalty and shows the answer.
 	 *
 	 * @param reason short label shown on the panel, e.g. "skipped"
 	 * @return false if the player had no active challenge
 	 */
-	public boolean cancel(ServerPlayer player, String reason, long now) {
+	private boolean cancel(ServerPlayer player, String reason, long now) {
 		Challenge challenge = active.remove(player.getUUID());
 		if (challenge == null) {
 			return false;
@@ -213,26 +240,34 @@ public final class ChallengeManager {
 
 	private void succeed(ServerPlayer player, Challenge challenge, String answer, long now) {
 		active.remove(player.getUUID());
+		PlayerStats playerStats = stats.get(player.getUUID());
+		playerStats.recordCorrect(challenge.wordKey(), challenge.solution());
+		stats.save(player.getUUID());
 		sendResult(player, true, answer, challenge, "");
 		if (config.playSounds) {
 			QuizSounds.correct(player);
 		}
+		String streak = playerStats.streak >= 2 ? "(" + playerStats.streak + " in a row) " : "";
 		player.sendSystemMessage(prefix()
-				.append(Component.literal("✓ Correct! ").withStyle(ChatFormatting.GREEN))
+				.append(Component.literal("✓ Correct! " + streak).withStyle(ChatFormatting.GREEN))
 				.append(Component.literal(challenge.solution()).withStyle(ChatFormatting.GRAY)));
 		scheduler.scheduleNext(player.getUUID(), now);
 	}
 
-	private void fail(ServerPlayer player, Challenge challenge, String reason, String answer, long now) {
+	private void fail(ServerPlayer player, Challenge challenge, String answer, boolean timeout, long now) {
 		active.remove(player.getUUID());
 		Penalty penalty = challenge.type() == ChallengeType.ITEM ? itemPenalty : heartPenalty;
-		Component lost = penalty.apply(player, challenge);
+		PenaltyResult result = penalty.apply(player, challenge);
+		Component lost = result.text();
+		stats.get(player.getUUID()).recordFailure(challenge.wordKey(), challenge.solution(), timeout,
+				result.heartsLost(), result.itemsLost());
+		stats.save(player.getUUID());
 		sendResult(player, false, answer, challenge, lost.getString());
 		if (config.playSounds) {
-			QuizSounds.wrong(player, !lost.getString().equals(HeartPenalty.LOST_TEXT));
+			QuizSounds.wrong(player, result.itemsLost() > 0);
 		}
 		player.sendSystemMessage(prefix()
-				.append(Component.literal("✗ " + reason + " ").withStyle(ChatFormatting.RED))
+				.append(Component.literal(timeout ? "✗ Time's up! " : "✗ Wrong! ").withStyle(ChatFormatting.RED))
 				.append(Component.literal(challenge.solution() + " ").withStyle(ChatFormatting.GRAY))
 				.append(lost.copy().withStyle(ChatFormatting.RED)));
 		scheduler.scheduleNext(player.getUUID(), now);

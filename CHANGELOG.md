@@ -15,6 +15,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `/vocabcraft reload`: re-reads `config.json`, the word lists and the item names without restarting, and
   lists any problems in chat. A broken `config.json` keeps the previous settings.
 
+- `/vocabcraft stats [player]`: answered, accuracy, wrong / too slow / skipped, current and best streak,
+  hearts and items lost, and your 5 most missed words. Saved per world and per player in
+  `<world>/vocabcraft/players/`. Everyone can see their own stats; the other commands stay operator-only.
+- Your streak is shown in chat when you get several right in a row.
+
 ### Changed
 - Dying during a challenge now clears the quiz panel right away (it stayed until the timer ran out).
 - Protection enchantments no longer reduce the heart penalty (armor already didn't).

@@ -325,8 +325,8 @@ For **English answers** (JP→EN):
 - **Done when:** you can tune everything without recompiling.
 
 ### Phase 6 — Learning features (open-ended)
-- [ ] `PlayerStats` saved per world/player (accuracy, streak, items lost, hearts lost)
-- [ ] `/vocabcraft stats`
+- [x] `PlayerStats` saved per world/player (accuracy, streak, items lost, hearts lost, per-word results keyed `deck/word`)
+- [x] `/vocabcraft stats [player]` (own stats for everyone, others for operators; 5 most missed words)
 - [ ] **Leitner spaced repetition**: each word has a box 1–5; fail → box 1; success → box +1; pick probability ∝ 1/box
 - [ ] Anki CSV import
 - [ ] Hint system

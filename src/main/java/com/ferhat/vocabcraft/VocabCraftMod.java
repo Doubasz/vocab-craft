@@ -6,16 +6,19 @@ import com.ferhat.vocabcraft.challenge.ItemChallengeFactory;
 import com.ferhat.vocabcraft.command.VocabCraftCommand;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.net.VocabCraftNetworking;
+import com.ferhat.vocabcraft.stats.PlayerStatsStore;
 import com.ferhat.vocabcraft.vocab.ItemDictionary;
 import com.ferhat.vocabcraft.vocab.VocabData;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -32,11 +35,17 @@ public class VocabCraftMod implements ModInitializer {
 		VocabCraftConfig config = VocabCraftConfig.load(configDir.resolve("config.json"));
 		VocabData data = VocabData.load(configDir);
 		unknownDecks(config, data).forEach(id -> LOGGER.warn("Unknown deck in config: {}", id));
+		PlayerStatsStore stats = new PlayerStatsStore();
 		ChallengeManager challengeManager = new ChallengeManager(
-				config, new ChallengeScheduler(config), new ItemChallengeFactory(config, data), data);
+				config, new ChallengeScheduler(config), new ItemChallengeFactory(config, data), data, stats);
 
 		VocabCraftNetworking.registerPayloads();
 		warnUnknownItems(data.curatedItems());
+
+		// Stats belong to the world: <world>/vocabcraft/players/<uuid>.json
+		ServerLifecycleEvents.SERVER_STARTED.register(server ->
+				stats.open(server.getWorldPath(LevelResource.ROOT).resolve(MOD_ID).resolve("players")));
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> stats.close());
 
 		ServerTickEvents.END_SERVER_TICK.register(challengeManager::tick);
 

@@ -18,6 +18,8 @@ public final class PlayerStats {
 	public int bestStreak;
 	public int heartsLost;
 	public int itemsLost;
+	/** Key of the last word asked, so the same word never comes twice in a row. */
+	public String lastWord;
 	/** Per word, keyed by {@code Challenge.wordKey()}: "jlpt_n5/食べる|たべる", "items/minecraft:bread". */
 	public Map<String, WordStats> words = new HashMap<>();
 
@@ -26,6 +28,8 @@ public final class PlayerStats {
 		public String label;
 		public int correct;
 		public int wrong;
+		/** Leitner box: 1 (to relearn) to 5 (mastered); 0 in files from before spaced repetition. */
+		public int box;
 
 		public int asked() {
 			return correct + wrong;
@@ -40,7 +44,9 @@ public final class PlayerStats {
 		correct++;
 		streak++;
 		bestStreak = Math.max(bestStreak, streak);
-		word(wordKey, label).correct++;
+		WordStats word = word(wordKey, label);
+		word.correct++;
+		word.box = SpacedRepetition.nextBox(word.box, true);
 	}
 
 	/** A wrong answer or a timeout, with what it cost. */
@@ -53,12 +59,26 @@ public final class PlayerStats {
 		streak = 0;
 		heartsLost += hearts;
 		itemsLost += items;
-		word(wordKey, label).wrong++;
+		WordStats word = word(wordKey, label);
+		word.wrong++;
+		word.box = SpacedRepetition.nextBox(word.box, false);
 	}
 
-	/** Skipped with /vocabcraft skip: no penalty, the streak is kept, the word doesn't count. */
-	public void recordSkip() {
+	/** Skipped with /vocabcraft skip: no penalty, the streak and the word's box are kept. */
+	public void recordSkip(String wordKey) {
 		skipped++;
+		lastWord = wordKey;
+	}
+
+	/** Number of seen words in each Leitner box: index 0 = box 1 … index 4 = box 5. */
+	public int[] boxCounts() {
+		int[] counts = new int[SpacedRepetition.MAX_BOX];
+		for (WordStats word : words.values()) {
+			if (word.asked() > 0) {
+				counts[SpacedRepetition.effectiveBox(word) - 1]++;
+			}
+		}
+		return counts;
 	}
 
 	/** Challenges answered or timed out. */
@@ -86,6 +106,7 @@ public final class PlayerStats {
 	}
 
 	private WordStats word(String key, String label) {
+		lastWord = key;
 		WordStats stats = words.computeIfAbsent(key, k -> new WordStats());
 		stats.label = label;
 		return stats;

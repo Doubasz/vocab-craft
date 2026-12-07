@@ -52,6 +52,19 @@ A bell rings when a challenge starts and a tick counts down the last 3 seconds. 
 | Vocab challenge failed | You lose one heart (armor does not help) |
 | Item challenge failed | You lose the item, even if you moved it to another slot. Dropped it or put it in a chest? You lose a heart instead. |
 
+### Spaced repetition
+
+The mod remembers how well you know each word (Leitner system). Every word you've seen sits in a box
+from 1 to 5: a miss sends it back to box 1, a right answer moves it up one box. When a challenge comes:
+
+- 40% of the time (`reviewPercent`), it's a word you've already seen. A word in box 1 comes up 16 times
+  more often than a word in box 5, so the words you miss come back soon and the ones you know fade out.
+- The rest of the time, it's a new word.
+- Never the same word twice in a row.
+
+Items in your inventory work the same way: the ones whose name you miss are asked about more often.
+`/vocabcraft stats` shows how many words are to relearn (box 1), learning (2–4) and mastered (5).
+
 Your results are saved per world (`<world>/vocabcraft/players/`). See them with `/vocabcraft stats`;
 chat also shows your streak when you get several right in a row.
 
@@ -94,6 +107,8 @@ means a world with cheats enabled.
 | `/vocabcraft config timeLimit 20` | Seconds to answer |
 | `/vocabcraft config showKana true` | Show the reading next to kanji: `食べる (たべる)` |
 | `/vocabcraft config sounds false` | Turn the quiz sounds off |
+| `/vocabcraft config spacedRepetition false` | Every word equally likely, instead of missed words coming back more often |
+| `/vocabcraft config reviewPercent 40` | Share of challenges that review words you've seen (the rest are new words) |
 | `/vocabcraft config weights 30 70` | How often item vs. vocab challenges come up |
 | `/vocabcraft config itemPenalty stack` | What you lose on a failed item challenge: `one` item, the whole `stack`, or `all` of that item |
 | `/vocabcraft config itemNames curated` | `curated`: the built-in item list. `all`: also every game item, if you generated the file (see [Development](#development)). |
@@ -113,6 +128,8 @@ settings and tells you what's wrong.
 | `timeLimitSeconds` | `15` | Time to answer |
 | `showKanaHint` | `false` | Show the kana reading next to kanji |
 | `playSounds` | `true` | Quiz sounds (start bell, countdown, result) |
+| `spacedRepetition` | `true` | Missed words come back more often |
+| `reviewPercent` | `40` | With spaced repetition: % of challenges that review a word you've seen |
 | `itemChallengeWeight` / `vocabChallengeWeight` | `50` / `50` | Chance of each challenge type |
 | `itemPenaltyMode` | `STACK` | `ONE`, `STACK` or `ALL_OF_TYPE` |
 | `itemNames` | `ALL` | `CURATED` or `ALL` |

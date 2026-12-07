@@ -128,6 +128,18 @@ public final class VocabRepository {
 	 * is not drowned out by a big one (N5 + N1 → about half the words from each).
 	 */
 	public Optional<DeckWord> randomWord(Collection<String> enabledDecks, RandomGenerator random) {
+		return randomWord(enabledDecks, random,
+				(deck, r) -> Optional.of(deck.words().get(r.nextInt(deck.words().size()))));
+	}
+
+	/** Chooses the word inside the deck that was picked, e.g. by spaced repetition. */
+	@FunctionalInterface
+	public interface WordChooser {
+		Optional<VocabEntry> choose(Deck deck, RandomGenerator random);
+	}
+
+	/** Like {@link #randomWord(Collection, RandomGenerator)}, with {@code chooser} picking the word in the deck. */
+	public Optional<DeckWord> randomWord(Collection<String> enabledDecks, RandomGenerator random, WordChooser chooser) {
 		List<Deck> candidates = enabledDecks.stream()
 				.map(decks::get)
 				.filter(deck -> deck != null && !deck.words().isEmpty())
@@ -136,7 +148,7 @@ public final class VocabRepository {
 			return Optional.empty();
 		}
 		Deck deck = candidates.get(random.nextInt(candidates.size()));
-		return Optional.of(new DeckWord(deck.id(), deck.words().get(random.nextInt(deck.words().size()))));
+		return chooser.choose(deck, random).map(entry -> new DeckWord(deck.id(), entry));
 	}
 
 	/**

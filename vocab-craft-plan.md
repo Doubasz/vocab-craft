@@ -327,7 +327,7 @@ For **English answers** (JP→EN):
 ### Phase 6 — Learning features (open-ended)
 - [x] `PlayerStats` saved per world/player (accuracy, streak, items lost, hearts lost, per-word results keyed `deck/word`)
 - [x] `/vocabcraft stats [player]` (own stats for everyone, others for operators; 5 most missed words)
-- [ ] **Leitner spaced repetition**: each word has a box 1–5; fail → box 1; success → box +1; pick probability ∝ 1/box
+- [x] **Leitner spaced repetition**: each word has a box 1–5; fail → box 1; success → box +1. Weights 16/8/4/2/1 over seen words, `reviewPercent` (40%) seen vs new, no repeat in a row, items too
 - [ ] Anki CSV import
 - [ ] Hint system
 - [ ] Streak rewards (e.g. 5 correct in a row → regeneration for 5 s)

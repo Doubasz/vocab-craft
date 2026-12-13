@@ -2,6 +2,14 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Anki import**: `/vocabcraft import <file> [columns]` turns an Anki export ("Notes in Plain Text") or any
+  CSV / TSV in `config/vocabcraft/import/` into a word list. Columns are detected (kana, kanji, English),
+  Anki furigana (`食[た]べる`) gives both kanji and reading, HTML and sounds are removed, duplicates merged.
+  Click the message to enable the new deck.
+
 ## [0.2.0] - 2026-12-07
 
 Learning update: the mod now remembers what you know.

@@ -335,7 +335,7 @@ For **English answers** (JP→EN):
 ### Phase 7 — Stretch ideas
 - Conjugation challenges: "past form of 食べる?" → 食べた
 - "What are you looking at?" challenges (block/mob under crosshair)
-- Mob names (クリーパー, ゾンビ) when a mob is near
+- ✅ Mob names (クリーパー, ゾンビ) when a mob is near: in sight within 16 blocks, glows during the challenge, spawn egg icon, `mobChallengeWeight`
 - Kanji reading mode: show 水 → type `mizu`
 - Furigana rendering in the prompt
 - Hardcore mode: timer shrinks as your streak grows

@@ -22,7 +22,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Japanese names of Minecraft items, keyed by item id (e.g. "minecraft:diamond").
+ * Japanese names of Minecraft items or mobs, keyed by registry id ("minecraft:diamond", "minecraft:zombie").
+ * The mob list (mobs_curated.json) uses the same format with "mob" instead of "item".
  * <ul>
  *   <li>curated: ~190 common items with natural names, written by hand and bundled (items_curated.json)</li>
  *   <li>game names: every item with Minecraft's own Japanese name. Not bundled (it is Mojang's text):
@@ -31,6 +32,7 @@ import java.util.Set;
  */
 public final class ItemDictionary {
 	public static final String CURATED_RESOURCE = "/vocabcraft/items_curated.json";
+	public static final String MOBS_RESOURCE = "/vocabcraft/mobs_curated.json";
 
 	private final Map<String, VocabEntry> entries;
 
@@ -38,9 +40,14 @@ public final class ItemDictionary {
 		this.entries = Collections.unmodifiableMap(entries);
 	}
 
-	/** The hand-written names only. */
+	/** The hand-written item names only. */
 	public static ItemDictionary loadCurated() {
 		return load(CURATED_RESOURCE);
+	}
+
+	/** The hand-written mob names, keyed by entity type id. */
+	public static ItemDictionary loadMobs() {
+		return load(MOBS_RESOURCE);
 	}
 
 	/**
@@ -112,15 +119,16 @@ public final class ItemDictionary {
 		Map<String, VocabEntry> entries = new LinkedHashMap<>();
 		if (list != null) {
 			for (Json json : list) {
-				if (json.item == null || json.kana == null || json.en == null) {
-					throw new IllegalArgumentException("Item entry needs item, kana and en: " + json.item);
+				String key = json.item != null ? json.item : json.mob;
+				if (key == null || json.kana == null || json.en == null) {
+					throw new IllegalArgumentException("Entry needs item (or mob), kana and en: " + key);
 				}
-				String id = json.item.substring(json.item.indexOf(':') + 1);
+				String id = key.substring(key.indexOf(':') + 1);
 				List<String> romaji = json.romaji != null && !json.romaji.isEmpty()
 						? json.romaji : List.of(KanaConverter.toRomaji(json.kana));
 				VocabEntry entry = new VocabEntry(id, json.kanji, json.kana, romaji, json.en, json.alt);
-				if (entries.put(json.item, entry) != null) {
-					throw new IllegalArgumentException("Duplicate item " + json.item);
+				if (entries.put(key, entry) != null) {
+					throw new IllegalArgumentException("Duplicate entry " + key);
 				}
 			}
 		}
@@ -139,6 +147,7 @@ public final class ItemDictionary {
 	/** JSON shape of one entry. */
 	private static final class Json {
 		String item;
+		String mob;
 		String kanji;
 		String kana;
 		List<String> romaji;

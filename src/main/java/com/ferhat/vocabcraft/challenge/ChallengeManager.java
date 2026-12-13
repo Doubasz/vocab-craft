@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
@@ -40,11 +41,12 @@ import java.util.concurrent.ThreadLocalRandom;
  * The server is the only authority; the client only displays and sends text.
  */
 public final class ChallengeManager {
-	public enum StartResult { STARTED, ALREADY_ACTIVE, NO_ELIGIBLE_ITEM, NO_WORDS }
+	public enum StartResult { STARTED, ALREADY_ACTIVE, NO_ELIGIBLE_ITEM, NO_MOB_NEARBY, NO_WORDS }
 
 	private final VocabCraftConfig config;
 	private final ChallengeScheduler scheduler;
 	private final ItemChallengeFactory itemFactory;
+	private final MobChallengeFactory mobFactory;
 	private final VocabData data;
 	private final PlayerStatsStore stats;
 	private final Penalty heartPenalty;
@@ -54,10 +56,11 @@ public final class ChallengeManager {
 	private final Set<UUID> hinted = ConcurrentHashMap.newKeySet();
 
 	public ChallengeManager(VocabCraftConfig config, ChallengeScheduler scheduler, ItemChallengeFactory itemFactory,
-							VocabData data, PlayerStatsStore stats) {
+							MobChallengeFactory mobFactory, VocabData data, PlayerStatsStore stats) {
 		this.config = config;
 		this.scheduler = scheduler;
 		this.itemFactory = itemFactory;
+		this.mobFactory = mobFactory;
 		this.data = data;
 		this.stats = stats;
 		this.heartPenalty = new HeartPenalty();
@@ -117,8 +120,8 @@ public final class ChallengeManager {
 	 * Starts a challenge right away (used by the scheduler and the /vocabcraft commands).
 	 *
 	 * @param forcedType type to start, or {@code null} to pick by weight.
-	 *                   A weighted pick falls back to the other type when it has nothing to ask
-	 *                   (no named item in the inventory, no words in the enabled decks); a forced type does not.
+	 *                   A weighted pick falls back to another type when it has nothing to ask (no named item in
+	 *                   the inventory, no named mob in sight, no words in the enabled decks); a forced type does not.
 	 */
 	public StartResult start(ServerPlayer player, long now, ChallengeType forcedType) {
 		if (active.containsKey(player.getUUID())) {
@@ -134,35 +137,33 @@ public final class ChallengeManager {
 				+ VocabCraftConfig.LATENCY_GRACE_TICKS;
 
 		PlayerStats playerStats = stats.get(player.getUUID());
-		Optional<ItemChallengeFactory.Pick> pick = type == ChallengeType.ITEM
-				? itemFactory.pick(player, playerStats) : Optional.empty();
-		if (pick.isEmpty() && forcedType == ChallengeType.ITEM) {
-			return StartResult.NO_ELIGIBLE_ITEM;
-		}
-		Optional<DeckWord> word = pick.isEmpty()
-				? data.vocab().randomWord(config.enabledDecks, random, wordChooser(playerStats))
-				: Optional.empty();
-		if (pick.isEmpty() && word.isEmpty()) {
-			// No words to ask: try an item instead, unless VOCAB was forced.
-			pick = forcedType == null ? itemFactory.pick(player, playerStats) : Optional.empty();
-			if (pick.isEmpty()) {
+		Optional<Built> built = build(type, player, playerStats, direction, deadline, random);
+		if (built.isEmpty()) {
+			if (forcedType != null) {
+				return switch (forcedType) {
+					case ITEM -> StartResult.NO_ELIGIBLE_ITEM;
+					case MOB -> StartResult.NO_MOB_NEARBY;
+					case VOCAB -> StartResult.NO_WORDS;
+				};
+			}
+			// Nothing to ask for the type picked: try the others, vocab first
+			for (ChallengeType other : List.of(ChallengeType.VOCAB, ChallengeType.ITEM, ChallengeType.MOB)) {
+				if (other != type && built.isEmpty()) {
+					built = build(other, player, playerStats, direction, deadline, random);
+				}
+			}
+			if (built.isEmpty()) {
 				return StartResult.NO_WORDS;
 			}
 		}
-
-		Challenge challenge;
-		ItemStack icon = ItemStack.EMPTY;
-		if (pick.isPresent()) {
-			challenge = Challenge.item(pick.get().entry(), direction, deadline, config.showKanaHint, pick.get().target());
-			icon = pick.get().stack();
-		} else {
-			DeckWord deckWord = word.orElseThrow();
-			VocabEntry entry = deckWord.entry();
-			List<VocabEntry> synonyms = direction == Direction.EN_TO_JP ? data.vocab().synonyms(entry, config.enabledDecks) : List.of();
-			challenge = Challenge.vocab(deckWord.deckId(), entry, direction, deadline, config.showKanaHint, synonyms);
-		}
+		Challenge challenge = built.get().challenge();
+		ItemStack icon = built.get().icon();
 		active.put(player.getUUID(), challenge);
 		hinted.remove(player.getUUID());
+		if (built.get().mob() != null) {
+			MobChallengeFactory.highlight(built.get().mob(),
+					timeLimit * VocabCraftConfig.TICKS_PER_SECOND + VocabCraftConfig.LATENCY_GRACE_TICKS);
+		}
 		if (config.playSounds) {
 			QuizSounds.start(player);
 		}
@@ -177,8 +178,10 @@ public final class ChallengeManager {
 		MutableComponent message = prefix()
 				.append(Component.literal(instruction).withStyle(ChatFormatting.YELLOW))
 				.append(Component.literal(challenge.prompt()).withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
-		if (!icon.isEmpty()) {
+		if (challenge.type() == ChallengeType.ITEM) {
 			message.append(Component.literal(" or lose your ").withStyle(ChatFormatting.RED)).append(icon.getHoverName());
+		} else if (challenge.type() == ChallengeType.MOB) {
+			message.append(Component.literal(" (the glowing mob)").withStyle(ChatFormatting.AQUA));
 		}
 		player.sendSystemMessage(message.append(Component.literal(" (" + timeLimit + "s, answer in chat)")
 				.withStyle(ChatFormatting.GRAY)));
@@ -287,6 +290,29 @@ public final class ChallengeManager {
 		return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
 	}
 
+	/** A challenge ready to start: what to ask, the panel icon, and the mob to highlight (mob challenges). */
+	private record Built(Challenge challenge, ItemStack icon, LivingEntity mob) {
+	}
+
+	/** Builds a challenge of the given type, or empty if there is nothing to ask for it right now. */
+	private Optional<Built> build(ChallengeType type, ServerPlayer player, PlayerStats playerStats, Direction direction,
+								  long deadline, ThreadLocalRandom random) {
+		boolean kana = config.showKanaHint;
+		return switch (type) {
+			case ITEM -> itemFactory.pick(player, playerStats).map(pick -> new Built(
+					Challenge.item(pick.entry(), direction, deadline, kana, pick.target()), pick.stack(), null));
+			case MOB -> mobFactory.pick(player, playerStats).map(pick -> new Built(
+					Challenge.mob(pick.entry(), direction, deadline, kana), pick.icon(), pick.mob()));
+			case VOCAB -> data.vocab().randomWord(config.enabledDecks, random, wordChooser(playerStats)).map(word -> {
+				VocabEntry entry = word.entry();
+				List<VocabEntry> synonyms = direction == Direction.EN_TO_JP
+						? data.vocab().synonyms(entry, config.enabledDecks) : List.of();
+				return new Built(Challenge.vocab(word.deckId(), entry, direction, deadline, kana, synonyms),
+						ItemStack.EMPTY, null);
+			});
+		};
+	}
+
 	/** Spaced repetition inside the picked deck, or a plain random word when it is turned off. */
 	private VocabRepository.WordChooser wordChooser(PlayerStats playerStats) {
 		if (!config.spacedRepetition) {
@@ -297,8 +323,11 @@ public final class ChallengeManager {
 	}
 
 	private ChallengeType randomType(ThreadLocalRandom random) {
-		int total = config.itemChallengeWeight + config.vocabChallengeWeight;
-		return random.nextInt(total) < config.itemChallengeWeight ? ChallengeType.ITEM : ChallengeType.VOCAB;
+		int roll = random.nextInt(config.itemChallengeWeight + config.vocabChallengeWeight + config.mobChallengeWeight);
+		if (roll < config.itemChallengeWeight) {
+			return ChallengeType.ITEM;
+		}
+		return roll < config.itemChallengeWeight + config.vocabChallengeWeight ? ChallengeType.VOCAB : ChallengeType.MOB;
 	}
 
 	private void succeed(ServerPlayer player, Challenge challenge, String answer, long now) {

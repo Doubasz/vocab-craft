@@ -5,6 +5,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- **Mob challenges**: name a mob within 16 blocks that you can see. It glows during the challenge so you know
+  which one is meant, and its spawn egg is the panel icon. Fail and lose a heart. 83 hand-written mob names
+  (katakana, or kanji for animals like 牛 and 狼). Counts in stats and spaced repetition like other words.
+  `/vocabcraft mob`, and a third value in `/vocabcraft config weights <item> <vocab> [mob]` (default 25).
 - **Anki import**: `/vocabcraft import <file> [columns]` turns an Anki export ("Notes in Plain Text") or any
   CSV / TSV in `config/vocabcraft/import/` into a word list. Columns are detected (kana, kanji, English),
   Anki furigana (`食[た]べる`) gives both kanji and reading, HTML and sounds are removed, duplicates merged.

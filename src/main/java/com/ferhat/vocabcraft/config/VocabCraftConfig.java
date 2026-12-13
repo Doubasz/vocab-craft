@@ -78,9 +78,11 @@ public final class VocabCraftConfig {
 	/** A reward every this many right answers in a row. */
 	public int streakRewardEvery = 5;
 
-	/** Relative chance of an item challenge vs a vocab challenge. */
+	/** Relative chance of an item, vocab or mob challenge. */
 	public int itemChallengeWeight = 50;
 	public int vocabChallengeWeight = 50;
+	/** Mob challenges only happen when a named mob is in sight; otherwise another type is asked. */
+	public int mobChallengeWeight = 25;
 
 	/** How much of the item is lost on a failed item challenge. */
 	public ItemPenaltyMode itemPenaltyMode = ItemPenaltyMode.STACK;
@@ -179,7 +181,8 @@ public final class VocabCraftConfig {
 		streakRewardEvery = clamp(streakRewardEvery, MIN_STREAK_REWARD_EVERY, MAX_STREAK_REWARD_EVERY);
 		itemChallengeWeight = clamp(itemChallengeWeight, 0, MAX_WEIGHT);
 		vocabChallengeWeight = clamp(vocabChallengeWeight, 0, MAX_WEIGHT);
-		if (itemChallengeWeight + vocabChallengeWeight == 0) {
+		mobChallengeWeight = clamp(mobChallengeWeight, 0, MAX_WEIGHT);
+		if (itemChallengeWeight + vocabChallengeWeight + mobChallengeWeight == 0) {
 			vocabChallengeWeight = 1;
 		}
 		if (hints == null) {

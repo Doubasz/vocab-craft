@@ -4,6 +4,7 @@ import com.ferhat.vocabcraft.VocabCraftMod;
 import com.ferhat.vocabcraft.challenge.ChallengeManager;
 import com.ferhat.vocabcraft.challenge.ChallengeType;
 import com.ferhat.vocabcraft.challenge.HintMode;
+import com.ferhat.vocabcraft.challenge.MobChallengeFactory;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.penalty.ItemPenaltyMode;
 import com.ferhat.vocabcraft.stats.PlayerStats;
@@ -51,6 +52,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft trigger                      start a challenge now (type picked by weight)
  * /vocabcraft item                         start an item challenge now
  * /vocabcraft vocab                        start a vocab challenge now
+ * /vocabcraft mob                          start a mob challenge now (a named mob must be in sight)
  * /vocabcraft skip [players]               end the current challenge with no penalty, show the answer
  * /vocabcraft reload                       re-read config.json, the decks and the item names
  * /vocabcraft import &lt;file&gt; [columns]       Anki export in config/vocabcraft/import/ → a deck
@@ -65,7 +67,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config hints auto|ask|off    hint at half time / only with "?" in chat / never
  * /vocabcraft config streakRewards &lt;true|false&gt;  regeneration for streaks of right answers
  * /vocabcraft config streakRewards every &lt;n&gt;     a reward every n right answers in a row
- * /vocabcraft config weights &lt;item&gt; &lt;vocab&gt; relative chance of item vs vocab challenges
+ * /vocabcraft config weights &lt;item&gt; &lt;vocab&gt; [mob] relative chance of item / vocab / mob challenges
  * /vocabcraft config itemPenalty one|stack|all  how much of the item is lost
  * /vocabcraft config itemNames all|curated  every item, or ~40 easy ones
  * /vocabcraft config levels n5 n4         JLPT levels to be quizzed on
@@ -91,6 +93,7 @@ public final class VocabCraftCommand {
 				.then(op("trigger").executes(ctx -> trigger(ctx, manager, null)))
 				.then(op("item").executes(ctx -> trigger(ctx, manager, ChallengeType.ITEM)))
 				.then(op("vocab").executes(ctx -> trigger(ctx, manager, ChallengeType.VOCAB)))
+				.then(op("mob").executes(ctx -> trigger(ctx, manager, ChallengeType.MOB)))
 				.then(op("skip")
 						.executes(ctx -> skip(ctx, manager, List.of(ctx.getSource().getPlayerOrException())))
 						.then(Commands.argument("players", EntityArgument.players())
@@ -177,7 +180,12 @@ public final class VocabCraftCommand {
 										.then(Commands.argument("vocab", IntegerArgumentType.integer(0, MAX_WEIGHT))
 												.executes(ctx -> setWeights(ctx, config,
 														IntegerArgumentType.getInteger(ctx, "item"),
-														IntegerArgumentType.getInteger(ctx, "vocab"))))))
+														IntegerArgumentType.getInteger(ctx, "vocab"), config.mobChallengeWeight))
+												.then(Commands.argument("mob", IntegerArgumentType.integer(0, MAX_WEIGHT))
+														.executes(ctx -> setWeights(ctx, config,
+																IntegerArgumentType.getInteger(ctx, "item"),
+																IntegerArgumentType.getInteger(ctx, "vocab"),
+																IntegerArgumentType.getInteger(ctx, "mob")))))))
 						.then(Commands.literal("itemPenalty")
 								.then(itemPenalty("one", ItemPenaltyMode.ONE, config))
 								.then(itemPenalty("stack", ItemPenaltyMode.STACK, config))
@@ -314,14 +322,16 @@ public final class VocabCraftCommand {
 		});
 	}
 
-	private static int setWeights(CommandContext<CommandSourceStack> ctx, VocabCraftConfig config, int item, int vocab) {
-		if (item + vocab == 0) {
+	private static int setWeights(CommandContext<CommandSourceStack> ctx, VocabCraftConfig config, int item, int vocab,
+								  int mob) {
+		if (item + vocab + mob == 0) {
 			ctx.getSource().sendFailure(Component.literal("At least one weight must be above 0"));
 			return 0;
 		}
 		config.itemChallengeWeight = item;
 		config.vocabChallengeWeight = vocab;
-		return saved(ctx, config, "Weights set to item " + item + " / vocab " + vocab);
+		config.mobChallengeWeight = mob;
+		return saved(ctx, config, "Weights set to item " + item + " / vocab " + vocab + " / mob " + mob);
 	}
 
 	private static int skip(CommandContext<CommandSourceStack> ctx, ChallengeManager manager,
@@ -422,6 +432,11 @@ public final class VocabCraftCommand {
 				source.sendFailure(Component.literal("No item in your inventory has a Japanese name yet."));
 				yield 0;
 			}
+			case NO_MOB_NEARBY -> {
+				source.sendFailure(Component.literal("No mob with a Japanese name in sight (within "
+						+ (int) MobChallengeFactory.RADIUS + " blocks)."));
+				yield 0;
+			}
 			case NO_WORDS -> {
 				source.sendFailure(Component.literal("The enabled decks have no words. See /vocabcraft decks."));
 				yield 0;
@@ -459,7 +474,8 @@ public final class VocabCraftCommand {
 				.append(Component.literal("\n  streakRewards: " + config.streakRewards
 						+ " (every " + config.streakRewardEvery + ")").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  weights: item " + config.itemChallengeWeight
-						+ " / vocab " + config.vocabChallengeWeight).withStyle(ChatFormatting.GRAY))
+						+ " / vocab " + config.vocabChallengeWeight + " / mob " + config.mobChallengeWeight)
+						.withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  itemPenalty: " + config.itemPenaltyMode.name().toLowerCase(Locale.ROOT))
 						.withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  itemNames: " + config.itemNames.name().toLowerCase(Locale.ROOT))

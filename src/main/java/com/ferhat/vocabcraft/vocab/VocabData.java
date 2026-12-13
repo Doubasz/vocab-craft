@@ -29,6 +29,7 @@ public final class VocabData {
 	private VocabRepository vocab;
 	private ItemDictionary curatedItems;
 	private ItemDictionary allItems;
+	private ItemDictionary mobs;
 
 	private VocabData(Path configDir) {
 		this.configDir = configDir;
@@ -69,6 +70,7 @@ public final class VocabData {
 		repository.errors().forEach(error -> VocabCraftMod.LOGGER.error("Deck not loaded: {}", error));
 		problems.addAll(repository.errors());
 
+		this.mobs = ItemDictionary.loadMobs();
 		this.curatedItems = curated;
 		this.allItems = all;
 		this.vocab = repository;
@@ -162,6 +164,11 @@ public final class VocabData {
 
 	public ItemDictionary allItems() {
 		return allItems;
+	}
+
+	/** Mob names, keyed by entity type id ("minecraft:zombie"). */
+	public ItemDictionary mobs() {
+		return mobs;
 	}
 
 	/** True if the generated game item names file was found, i.e. {@code itemNames all} adds more than the curated list. */

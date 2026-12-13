@@ -5,6 +5,7 @@ quiz. Answer in time, or pay for it.
 
 - **Vocab challenge**: translate a word from the JLPT lists (N5 to N1, 7,833 words). Fail and you **lose a heart**.
 - **Item challenge**: name an item from your inventory in Japanese. Fail and you **lose the item**.
+- **Mob challenge**: name a mob near you; it glows so you know which one. Fail and you **lose a heart**.
 
 Both work in both directions: *"Say it in Japanese: water"* → `mizu` / `みず` / `水`, or
 *"Say it in English: 水"* → `water`. After every challenge the full answer is shown
@@ -54,9 +55,11 @@ running while you think, so find a safe spot.
 |---|---|
 | Correct | Green panel, the answer is shown |
 | Wrong or too slow | Red panel, the answer is shown, and you pay the penalty |
-| Vocab challenge failed | You lose one heart. Armor and Protection don't help. |
+| Vocab or mob challenge failed | You lose one heart. Armor and Protection don't help. |
 | Item challenge failed | You lose the item, even if you moved it to another slot. Dropped it or put it in a chest? You lose a heart instead. |
 
+- A mob challenge only happens when a mob is within 16 blocks and in sight. The mob **glows** during the
+  challenge, so you know which one is meant (everyone can see it glow), and its spawn egg is the panel icon.
 - No challenges happen in creative or spectator mode.
 - Dying during a challenge cancels it with no penalty.
 - A bell rings when a challenge starts and a tick counts down the last 3 seconds. The sounds follow the
@@ -136,7 +139,7 @@ means a world with cheats enabled. Settings are saved right away.
 | `/vocabcraft stats` | Your results in this world |
 | `/vocabcraft stats <player>` | Another player's results (operators only) |
 | `/vocabcraft trigger` | Start a challenge now |
-| `/vocabcraft vocab` / `item` | Start a vocab / item challenge now |
+| `/vocabcraft vocab` / `item` / `mob` | Start a vocab / item / mob challenge now |
 | `/vocabcraft skip [players]` | End a challenge with no penalty and show the answer |
 | `/vocabcraft reload` | Re-read `config.json`, the word lists and the item names without restarting |
 | `/vocabcraft import <file> [columns]` | Turn an Anki export into a word list (see [Import from Anki](#import-from-anki)) |
@@ -149,7 +152,7 @@ means a world with cheats enabled. Settings are saved right away.
 |---|---|
 | `/vocabcraft config levels n5 n4` | JLPT levels to be quizzed on |
 | `/vocabcraft config decks <id> …` | Word lists to be quizzed on, including your own |
-| `/vocabcraft config weights 30 70` | How often item vs. vocab challenges come up |
+| `/vocabcraft config weights 30 70 20` | How often item, vocab and mob challenges come up (mob is optional) |
 | `/vocabcraft config itemNames curated` | `curated`: the built-in item list. `all`: also every game item, if you generated the file (see [Development](#development)) |
 | `/vocabcraft config showKana true` | Show the reading next to kanji: `食べる (たべる)` |
 
@@ -191,7 +194,7 @@ settings and tells you what's wrong.
 | `spacedRepetition` | `true` | Missed words come back more often |
 | `reviewPercent` | `40` | With spaced repetition: % of challenges that review a word you've seen |
 | `streakRewards` / `streakRewardEvery` | `true` / `5` | Rewards for right answers in a row |
-| `itemChallengeWeight` / `vocabChallengeWeight` | `50` / `50` | Chance of each challenge type |
+| `itemChallengeWeight` / `vocabChallengeWeight` / `mobChallengeWeight` | `50` / `50` / `25` | Chance of each challenge type. With no named mob in sight, another type is asked instead. |
 | `itemPenaltyMode` | `STACK` | `ONE`, `STACK` or `ALL_OF_TYPE` |
 | `itemNames` | `ALL` | `CURATED` or `ALL` |
 | `enabledDecks` | `["jlpt_n5"]` | Word lists to draw from |
@@ -212,6 +215,7 @@ With several decks enabled, a deck is picked at random first and then a word in 
 is not drowned out by a big one.
 
 Item challenges use a hand-written list of 192 common items: tools, armor, food, blocks, materials and dyes.
+Mob challenges use a hand-written list of 83 mobs, from ゾンビ (zombie) to 北極熊 (polar bear).
 
 ### Your own word lists
 

@@ -14,14 +14,17 @@ import java.util.regex.Pattern;
  *
  * @param deadlineTick last server tick on which an answer is still accepted
  * @param showKana     show the kana reading next to kanji
- * @param itemTarget   the inventory item at stake, or {@code null} for a vocab challenge
+ * @param type         vocab, item or mob challenge
+ * @param itemTarget   the inventory item at stake (item challenges only), else {@code null}
  * @param synonyms     other words with the same meaning, also accepted in EN→JP (青い for "blue" → 青)
  * @param wordKey      stable key for per-word stats: "&lt;deck id&gt;/&lt;word id&gt;", or "items/&lt;item id&gt;"
  */
 public record Challenge(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana,
-						ItemTarget itemTarget, List<VocabEntry> synonyms, String wordKey) {
+						ChallengeType type, ItemTarget itemTarget, List<VocabEntry> synonyms, String wordKey) {
 	/** Deck id used in {@link #wordKey()} for item challenges. */
 	public static final String ITEMS_KEY = "items";
+	/** Deck id used in {@link #wordKey()} for mob challenges. */
+	public static final String MOBS_KEY = "mobs";
 
 	/** Leading consonants and the first vowel of a romaji word: "ta", "shi", "kyo", "a". */
 	private static final Pattern FIRST_SYLLABLE = Pattern.compile("[^aeiou]*[aeiou]");
@@ -44,22 +47,25 @@ public record Challenge(VocabEntry entry, Direction direction, long deadlineTick
 
 	public static Challenge vocab(String deckId, VocabEntry entry, Direction direction, long deadlineTick,
 								  boolean showKana, List<VocabEntry> synonyms) {
-		return new Challenge(entry, direction, deadlineTick, showKana, null, synonyms, wordKey(deckId, entry));
+		return new Challenge(entry, direction, deadlineTick, showKana, ChallengeType.VOCAB, null, synonyms,
+				wordKey(deckId, entry));
 	}
 
 	public static Challenge item(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana,
 								 ItemTarget itemTarget) {
-		return new Challenge(entry, direction, deadlineTick, showKana, itemTarget, List.of(),
+		return new Challenge(entry, direction, deadlineTick, showKana, ChallengeType.ITEM, itemTarget, List.of(),
 				wordKey(ITEMS_KEY, entry));
+	}
+
+	/** A mob challenge; the mob itself is only needed when the challenge starts (to make it glow). */
+	public static Challenge mob(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana) {
+		return new Challenge(entry, direction, deadlineTick, showKana, ChallengeType.MOB, null, List.of(),
+				wordKey(MOBS_KEY, entry));
 	}
 
 	/** Stats key of a word: "jlpt_n5/食べる|たべる", or "items/minecraft:bread" for an item. */
 	public static String wordKey(String deckId, VocabEntry entry) {
 		return deckId + "/" + entry.id();
-	}
-
-	public ChallengeType type() {
-		return itemTarget == null ? ChallengeType.VOCAB : ChallengeType.ITEM;
 	}
 
 	/** What the player is shown. */

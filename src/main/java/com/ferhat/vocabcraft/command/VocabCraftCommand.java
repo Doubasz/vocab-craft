@@ -7,6 +7,7 @@ import com.ferhat.vocabcraft.challenge.HintMode;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.penalty.ItemPenaltyMode;
 import com.ferhat.vocabcraft.stats.PlayerStats;
+import com.ferhat.vocabcraft.vocab.AnkiImporter;
 import com.ferhat.vocabcraft.vocab.Deck;
 import com.ferhat.vocabcraft.vocab.ItemNames;
 import com.ferhat.vocabcraft.vocab.VocabData;
@@ -22,16 +23,20 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 
 import static com.ferhat.vocabcraft.config.VocabCraftConfig.MAX_INTERVAL_LIMIT;
@@ -48,6 +53,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft vocab                        start a vocab challenge now
  * /vocabcraft skip [players]               end the current challenge with no penalty, show the answer
  * /vocabcraft reload                       re-read config.json, the decks and the item names
+ * /vocabcraft import &lt;file&gt; [columns]       Anki export in config/vocabcraft/import/ → a deck
  * /vocabcraft config                       show current settings
  * /vocabcraft config interval &lt;s&gt;          fixed interval between challenges
  * /vocabcraft config interval &lt;min&gt; &lt;max&gt; random interval in [min, max]
@@ -90,6 +96,21 @@ public final class VocabCraftCommand {
 						.then(Commands.argument("players", EntityArgument.players())
 								.executes(ctx -> skip(ctx, manager, EntityArgument.getPlayers(ctx, "players")))))
 				.then(op("reload").executes(ctx -> reload(ctx, manager, config, data)))
+				.then(op("import")
+						.then(Commands.argument("file", StringArgumentType.string())
+								.suggests((ctx, builder) -> {
+									// Quoted when needed, so names with spaces work
+									for (String name : data.importableFiles()) {
+										builder.suggest(name.matches("[A-Za-z0-9_.+-]+") ? name : "\"" + name + "\"");
+									}
+									return builder.buildFuture();
+								})
+								.executes(ctx -> importAnki(ctx, config, data,
+										StringArgumentType.getString(ctx, "file"), null))
+								.then(Commands.argument("columns", StringArgumentType.greedyString())
+										.executes(ctx -> importAnki(ctx, config, data,
+												StringArgumentType.getString(ctx, "file"),
+												StringArgumentType.getString(ctx, "columns"))))))
 				.then(op("decks").executes(ctx -> listDecks(ctx, config, data.vocab())))
 				.then(op("config")
 						.executes(ctx -> show(ctx, config))
@@ -326,6 +347,46 @@ public final class VocabCraftCommand {
 					.withStyle(ChatFormatting.GREEN), true);
 		}
 		return skipped;
+	}
+
+	private static int importAnki(CommandContext<CommandSourceStack> ctx, VocabCraftConfig config, VocabData data,
+								  String file, String columns) {
+		CommandSourceStack source = ctx.getSource();
+		VocabData.ImportReport report;
+		try {
+			Optional<AnkiImporter.Columns> mapping = columns == null
+					? Optional.empty() : Optional.of(AnkiImporter.parseColumns(columns));
+			report = data.importAnki(file, mapping);
+		} catch (IllegalArgumentException e) {
+			source.sendFailure(Component.literal(e.getMessage()));
+			return 0;
+		} catch (IOException e) {
+			VocabCraftMod.LOGGER.error("Anki import of {} failed", file, e);
+			source.sendFailure(Component.literal("Could not import " + file + ": " + e.getMessage()));
+			return 0;
+		}
+		VocabData.ImportReport r = report;
+		MutableComponent message = Component.literal((r.replaced() ? "Re-imported " : "Imported ") + r.words()
+				+ " words into deck " + r.deckId()).withStyle(ChatFormatting.GREEN);
+		message.append(Component.literal("\n  Columns: " + r.columns().describe()
+				+ (columns == null ? " (detected; give your own after the file name if they're wrong)" : ""))
+				.withStyle(ChatFormatting.GRAY));
+		if (r.skipped() > 0 || r.merged() > 0) {
+			message.append(Component.literal("\n  " + r.skipped() + " rows skipped (no reading or meaning), "
+					+ r.merged() + " duplicates merged").withStyle(ChatFormatting.GRAY));
+		}
+		if (config.enabledDecks.contains(r.deckId())) {
+			message.append(Component.literal("\n  Already enabled.").withStyle(ChatFormatting.GRAY));
+		} else {
+			// Clicking puts the command in the chat box, ready to send or edit
+			String enable = "/vocabcraft config decks " + String.join(" ", config.enabledDecks) + " " + r.deckId();
+			message.append(Component.literal("\n  [Click to enable it]").withStyle(style -> style
+					.withColor(ChatFormatting.AQUA).withUnderlined(true)
+					.withClickEvent(new ClickEvent.SuggestCommand(enable))
+					.withHoverEvent(new HoverEvent.ShowText(Component.literal(enable)))));
+		}
+		source.sendSuccess(() -> message, true);
+		return r.words();
 	}
 
 	private static int reload(CommandContext<CommandSourceStack> ctx, ChallengeManager manager,

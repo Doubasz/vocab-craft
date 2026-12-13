@@ -139,6 +139,7 @@ means a world with cheats enabled. Settings are saved right away.
 | `/vocabcraft vocab` / `item` | Start a vocab / item challenge now |
 | `/vocabcraft skip [players]` | End a challenge with no penalty and show the answer |
 | `/vocabcraft reload` | Re-read `config.json`, the word lists and the item names without restarting |
+| `/vocabcraft import <file> [columns]` | Turn an Anki export into a word list (see [Import from Anki](#import-from-anki)) |
 | `/vocabcraft decks` | List the word lists, ✓ = enabled |
 | `/vocabcraft config` | Show the current settings |
 
@@ -234,6 +235,26 @@ Put a `.json` file in `config/vocabcraft/decks/`. The file name is the deck id:
 
 Run `/vocabcraft reload` to load it, then enable it with `/vocabcraft config decks food jlpt_n5`.
 A broken file is skipped and reported (in chat after a reload, and in the game log) instead of crashing the game.
+
+### Import from Anki
+
+1. In Anki: **File → Export**, choose **Notes in Plain Text (.txt)**, and export the deck.
+   A CSV or TSV file from anywhere else works too.
+2. Put the file in `config/vocabcraft/import/` (the folder is created the first time the game starts).
+3. In game: `/vocabcraft import <file>` (press Tab to see the files). Names with spaces need quotes:
+   `/vocabcraft import "Core 2k.txt"`.
+4. Click **[Click to enable it]** in the message, or use `/vocabcraft config decks …`.
+
+The columns are detected: a column of kana is the reading, a column with kanji the written form, a column
+in English the meaning. Anki's furigana (`食[た]べる`) gives both the kanji and the reading. HTML and sounds
+are removed. If the detection is wrong, give the columns yourself, counting from 1:
+
+```
+/vocabcraft import "Core 2k.txt" kanji=1 kana=2 en=4
+```
+
+The deck is saved as `config/vocabcraft/decks/<name>.json`, so you can edit it later. Importing the same
+file again replaces it. Rows without a kana reading or an English meaning are skipped.
 
 ## Development
 

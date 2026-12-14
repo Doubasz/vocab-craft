@@ -5,6 +5,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- `/vocabcraft pause` (or `/vocabcraft stop`) stops all challenges for everyone: running ones end with no
+  penalty, and none start until `/vocabcraft resume`. Kept after a restart, shown in `/vocabcraft config`.
+  Manual commands (`/vocabcraft vocab`, `trigger`…) still work while paused.
 - **Languages** (first step of multi-language support): words can now be in Japanese, English, French,
   Spanish and German. The server picks the players' language and the one they learn with
   `/vocabcraft config language <known> <target>` (default `en ja`, unchanged). Only words that exist in

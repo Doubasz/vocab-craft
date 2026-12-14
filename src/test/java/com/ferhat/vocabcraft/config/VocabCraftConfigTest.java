@@ -29,6 +29,16 @@ class VocabCraftConfigTest {
 	}
 
 	@Test
+	void pausedIsKeptAcrossRestarts() {
+		Path file = dir.resolve("config.json");
+		VocabCraftConfig config = VocabCraftConfig.load(file);
+		assertFalse(config.paused);
+		config.paused = true;
+		config.save();
+		assertTrue(VocabCraftConfig.load(file).paused);
+	}
+
+	@Test
 	void reloadUpdatesTheSameObject() throws IOException {
 		Path file = dir.resolve("config.json");
 		VocabCraftConfig config = VocabCraftConfig.load(file);

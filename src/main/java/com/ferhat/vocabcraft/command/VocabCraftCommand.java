@@ -32,6 +32,7 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionCheck;
 import net.minecraft.commands.CommandPermissionLevels;
@@ -59,6 +60,8 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft item                         start an item challenge now
  * /vocabcraft vocab                        start a vocab challenge now
  * /vocabcraft mob                          start a mob challenge now (a named mob must be in sight)
+ * /vocabcraft pause (or stop)             stop all challenges until resume; running ones end with no penalty
+ * /vocabcraft resume                       challenges start again, after a normal interval
  * /vocabcraft skip [players]               end the current challenge with no penalty, show the answer
  * /vocabcraft reload                       re-read config.json, the decks and the item names
  * /vocabcraft import &lt;file&gt; [columns]       Anki export in config/vocabcraft/import/ → a deck
@@ -104,6 +107,9 @@ public final class VocabCraftCommand {
 				.then(op("item").executes(ctx -> trigger(ctx, manager, ChallengeType.ITEM)))
 				.then(op("vocab").executes(ctx -> trigger(ctx, manager, ChallengeType.VOCAB)))
 				.then(op("mob").executes(ctx -> trigger(ctx, manager, ChallengeType.MOB)))
+				.then(op("pause").executes(ctx -> pause(ctx, manager, config)))
+				.then(op("stop").executes(ctx -> pause(ctx, manager, config)))
+				.then(op("resume").executes(ctx -> resume(ctx, manager, config)))
 				.then(op("skip")
 						.executes(ctx -> skip(ctx, manager, List.of(ctx.getSource().getPlayerOrException())))
 						.then(Commands.argument("players", EntityArgument.players())
@@ -516,6 +522,8 @@ public final class VocabCraftCommand {
 				? config.minIntervalSeconds + "s"
 				: config.minIntervalSeconds + "-" + config.maxIntervalSeconds + "s";
 		ctx.getSource().sendSuccess(() -> Component.literal("Vocab Craft settings:").withStyle(ChatFormatting.AQUA)
+				.append(config.paused ? Component.literal("\n  PAUSED: no challenges until /vocabcraft resume")
+						.withStyle(ChatFormatting.GOLD) : Component.empty())
 				.append(Component.literal("\n  interval: " + interval).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  language: " + describe(config.languagePair())).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  timeLimit: " + config.timeLimitSeconds + "s").withStyle(ChatFormatting.GRAY))
@@ -536,6 +544,33 @@ public final class VocabCraftCommand {
 						.withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  decks: " + String.join(", ", config.enabledDecks))
 						.withStyle(ChatFormatting.GRAY)), false);
+		return 1;
+	}
+
+	private static int pause(CommandContext<CommandSourceStack> ctx, ChallengeManager manager, VocabCraftConfig config) {
+		if (config.paused) {
+			ctx.getSource().sendFailure(Component.literal("Challenges are already paused. /vocabcraft resume to restart them."));
+			return 0;
+		}
+		MinecraftServer server = ctx.getSource().getServer();
+		int ended = manager.pause(server);
+		server.getPlayerList().broadcastSystemMessage(Component.literal("[Vocab Craft] Challenges paused"
+				+ (ended > 0 ? " (" + ended + " running challenge" + (ended == 1 ? "" : "s") + " ended, no penalty)" : "")
+				+ ".").withStyle(ChatFormatting.YELLOW), false);
+		return 1;
+	}
+
+	private static int resume(CommandContext<CommandSourceStack> ctx, ChallengeManager manager, VocabCraftConfig config) {
+		if (!config.paused) {
+			ctx.getSource().sendFailure(Component.literal("Challenges are not paused."));
+			return 0;
+		}
+		MinecraftServer server = ctx.getSource().getServer();
+		manager.resume(server);
+		String interval = config.minIntervalSeconds == config.maxIntervalSeconds ? config.minIntervalSeconds + "s"
+				: config.minIntervalSeconds + "-" + config.maxIntervalSeconds + "s";
+		server.getPlayerList().broadcastSystemMessage(Component.literal("[Vocab Craft] Challenges resumed. The next one in "
+				+ interval + ".").withStyle(ChatFormatting.GREEN), false);
 		return 1;
 	}
 

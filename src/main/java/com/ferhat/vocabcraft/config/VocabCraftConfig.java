@@ -59,6 +59,9 @@ public final class VocabCraftConfig {
 	/** Seconds the player has to answer. */
 	public int timeLimitSeconds = 15;
 
+	/** /vocabcraft pause: no challenge starts on its own until /vocabcraft resume. Kept across restarts. */
+	public boolean paused = false;
+
 	/** Language the players speak: prompts are in it, and translations into it are accepted ("en", "fr", "es", "de", "ja"). */
 	public String knownLanguage = Languages.ENGLISH_CODE;
 

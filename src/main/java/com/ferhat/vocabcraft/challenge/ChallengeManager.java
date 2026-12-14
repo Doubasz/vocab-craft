@@ -107,7 +107,7 @@ public final class ChallengeManager {
 						showHint(player, challenge);
 					}
 				}
-			} else if (scheduler.isDue(id, now)) {
+			} else if (!config.paused && scheduler.isDue(id, now)) {
 				if (canReceiveChallenge(player)) {
 					start(player, now, null);
 				} else {
@@ -250,6 +250,35 @@ public final class ChallengeManager {
 	/** True if the player has a challenge waiting for an answer. */
 	public boolean hasActive(ServerPlayer player) {
 		return active.containsKey(player.getUUID());
+	}
+
+	/**
+	 * /vocabcraft pause: stops challenges for everyone until {@link #resume}. Running challenges end with no
+	 * penalty (not counted as skipped), and none start on their own. Saved in the config.
+	 *
+	 * @return how many running challenges were ended
+	 */
+	public int pause(MinecraftServer server) {
+		config.paused = true;
+		config.save();
+		long now = server.getTickCount();
+		int ended = 0;
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (cancel(player, "paused", now)) {
+				ended++;
+			}
+		}
+		return ended;
+	}
+
+	/** /vocabcraft resume: challenges start again, the first one after a normal interval (not right away). */
+	public void resume(MinecraftServer server) {
+		config.paused = false;
+		config.save();
+		long now = server.getTickCount();
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			scheduler.scheduleNext(player.getUUID(), now);
+		}
 	}
 
 	/**

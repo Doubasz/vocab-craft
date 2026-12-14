@@ -145,6 +145,8 @@ means a world with cheats enabled. Settings are saved right away.
 | `/vocabcraft stats <player>` | Another player's results (operators only) |
 | `/vocabcraft trigger` | Start a challenge now |
 | `/vocabcraft vocab` / `item` / `mob` | Start a vocab / item / mob challenge now |
+| `/vocabcraft pause` (or `stop`) | Stop all challenges for everyone until `resume`. Running ones end with no penalty. Kept after a restart. |
+| `/vocabcraft resume` | Start challenges again; the next one comes after the normal interval |
 | `/vocabcraft skip [players]` | End a challenge with no penalty and show the answer |
 | `/vocabcraft reload` | Re-read `config.json`, the word lists and the item names without restarting |
 | `/vocabcraft import <file> [columns]` | Turn an Anki export into a word list (see [Import from Anki](#import-from-anki)) |

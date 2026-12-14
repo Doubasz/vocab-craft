@@ -77,6 +77,9 @@ Answers are compared by sound, not by exact spelling:
   - Both romaji systems work: `shi`/`si`, `tsu`/`tu`, `fu`/`hu`, `ja`/`zya`, and `shinbun`/`shimbun`.
   - Vowel length that changes the meaning still counts: `obasan` (aunt) is not `obaasan` (grandmother).
 - **English**: capitals, punctuation and a leading *to*, *a*, *an* or *the* are ignored, so `eat` = `to eat`.
+- **French, Spanish, German**: capitals, punctuation and accents are ignored, so `cafe` = `café` and `arbol` =
+  `árbol`. Words are asked without articles, but typing one is fine: `le chat` = `chat`. In German,
+  `ä`/`ö`/`ü` can be typed `a` or `ae`, and `ß` as `ss`.
 - **"Say it in English"** also accepts the reading: 食べる → `to eat` or `taberu`.
 - **"Say it in Japanese"** accepts any word with the same meaning in your levels: "blue" → `ao` (青) or `aoi` (青い).
 
@@ -164,6 +167,7 @@ means a world with cheats enabled. Settings are saved right away.
 |---|---|
 | `/vocabcraft config interval 300` | Seconds between challenges |
 | `/vocabcraft config interval 180 480` | A random time between 180 and 480 seconds |
+| `/vocabcraft config language en fr` | The players' language and the one they learn: `en`, `fr`, `es`, `de`, `ja` |
 | `/vocabcraft config timeLimit 20` | Seconds to answer |
 | `/vocabcraft config itemPenalty stack` | What you lose on a failed item challenge: `one` item, the whole `stack`, or `all` of that item |
 | `/vocabcraft config hints auto` | `auto` (at half time, or with `?`), `ask` (only with `?`) or `off` |
@@ -190,6 +194,7 @@ settings and tells you what's wrong.
 | `joinGraceSeconds` | `60` | Time before the first challenge after joining |
 | `retrySeconds` | `30` | Retry delay when a challenge can't start (dead, creative, spectator) |
 | `timeLimitSeconds` | `15` | Time to answer |
+| `knownLanguage` / `targetLanguage` | `en` / `ja` | The players' language and the one they learn |
 | `showKanaHint` | `false` | Show the kana reading next to kanji |
 | `hints` | `AUTO` | `AUTO`, `ASK` or `OFF` |
 | `playSounds` | `true` | Quiz sounds (start bell, countdown, result) |
@@ -238,6 +243,20 @@ Put a `.json` file in `config/vocabcraft/decks/`. The file name is the deck id:
 - `kanji` is optional.
 - `alt` lists other accepted spellings.
 - `romaji` is optional; it is generated from the kana.
+
+Words can also be in **French, Spanish or German**, with `fr`, `es` and `de` lists (the first form is the one
+shown). A word needs at least two languages, and is only asked to players learning one of its languages
+from another. Write words without articles (`chat`, not `le chat`); a player who types one is still right:
+
+```json
+{
+  "title": "Animals",
+  "words": [
+    { "id": "cat", "kanji": "猫", "kana": "ねこ", "en": ["cat"], "fr": ["chat"], "es": ["gato"], "de": ["Katze"] },
+    { "id": "dog", "en": ["dog"], "fr": ["chien"], "de": ["Hund"] }
+  ]
+}
+```
 
 Run `/vocabcraft reload` to load it, then enable it with `/vocabcraft config decks food jlpt_n5`.
 A broken file is skipped and reported (in chat after a reload, and in the game log) instead of crashing the game.

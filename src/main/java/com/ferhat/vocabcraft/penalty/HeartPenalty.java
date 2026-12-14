@@ -14,7 +14,7 @@ import net.minecraft.world.damagesource.DamageType;
 /**
  * Removes one heart with the vocabcraft:quiz_fail damage type
  * (data/vocabcraft/damage_type/quiz_fail.json). Its tags make armor and Protection useless against it,
- * it causes no knockback (no_knockback tag), and dying from it shows "&lt;player&gt; forgot their Japanese".
+ * it causes no knockback (no_knockback tag), and dying from it shows "&lt;player&gt; forgot their words".
  */
 public final class HeartPenalty implements Penalty {
 	public static final ResourceKey<DamageType> QUIZ_FAIL =

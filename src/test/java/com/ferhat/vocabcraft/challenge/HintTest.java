@@ -14,11 +14,11 @@ class HintTest {
 	}
 
 	private static String toJapanese(String romaji) {
-		return Challenge.vocab(word("x", romaji, "x"), Direction.EN_TO_JP, 0, false).hint();
+		return Challenge.vocab(word("x", romaji, "x"), Direction.TO_TARGET, 0, false).hint();
 	}
 
 	private static String toEnglish(String english) {
-		return Challenge.vocab(word("x", "x", english), Direction.JP_TO_EN, 0, false).hint();
+		return Challenge.vocab(word("x", "x", english), Direction.FROM_TARGET, 0, false).hint();
 	}
 
 	@Test
@@ -55,7 +55,7 @@ class HintTest {
 	void englishHintIsNotTheReading() {
 		// 食べる → the hint is about the meaning, never "taberu", which would be an accepted answer
 		VocabEntry taberu = new VocabEntry("食べる|たべる", "食べる", "たべる", List.of("taberu"), List.of("to eat"));
-		assertEquals("t_ e__", Challenge.vocab(taberu, Direction.JP_TO_EN, 0, false).hint());
+		assertEquals("t_ e__", Challenge.vocab(taberu, Direction.FROM_TARGET, 0, false).hint());
 	}
 
 	@Test

@@ -52,6 +52,11 @@ public final class AnswerMatcher {
 		return false;
 	}
 
+	/** The canonical form of a Japanese word, to find words that are written the same. */
+	public static String normalizeJapaneseKey(String s) {
+		return normalizeJapanese(s);
+	}
+
 	/** Reduces romaji / kana / kanji text to a canonical hiragana form. */
 	static String normalizeJapanese(String s) {
 		String text = Normalizer.normalize(s, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);

@@ -59,13 +59,13 @@ class VocabRepositoryTest {
 	void everyWordAcceptsItsOwnForms() {
 		for (Deck deck : repository.decks()) {
 			for (VocabEntry word : deck.words()) {
-				Challenge toJp = Challenge.vocab(word, Direction.EN_TO_JP, 0, false);
+				Challenge toJp = Challenge.vocab(word, Direction.TO_TARGET, 0, false);
 				assertTrue(toJp.isCorrect(word.romaji().getFirst()), word.id() + " romaji");
 				assertTrue(toJp.isCorrect(word.kana()), word.id() + " kana");
 				if (word.kanji() != null) {
 					assertTrue(toJp.isCorrect(word.kanji()), word.id() + " kanji");
 				}
-				Challenge toEn = Challenge.vocab(word, Direction.JP_TO_EN, 0, false);
+				Challenge toEn = Challenge.vocab(word, Direction.FROM_TARGET, 0, false);
 				word.en().forEach(en -> assertTrue(toEn.isCorrect(en), word.id() + " / " + en));
 			}
 		}
@@ -76,7 +76,7 @@ class VocabRepositoryTest {
 		VocabEntry taberu = word("jlpt_n5", "食べる");
 		assertEquals("たべる", taberu.kana());
 		assertEquals("taberu", taberu.romaji().getFirst());
-		Challenge challenge = Challenge.vocab(taberu, Direction.EN_TO_JP, 0, false);
+		Challenge challenge = Challenge.vocab(taberu, Direction.TO_TARGET, 0, false);
 		for (String answer : List.of("taberu", "たべる", "タベル", "食べる")) {
 			assertTrue(challenge.isCorrect(answer), answer);
 		}
@@ -85,8 +85,8 @@ class VocabRepositoryTest {
 	@Test
 	void alternativeSpellingsAreAccepted() {
 		VocabEntry iku = word("jlpt_n5", "行く");
-		assertTrue(Challenge.vocab(iku, Direction.EN_TO_JP, 0, false).isCorrect("yuku"));
-		assertTrue(Challenge.vocab(iku, Direction.JP_TO_EN, 0, false).isCorrect("ゆく"));
+		assertTrue(Challenge.vocab(iku, Direction.TO_TARGET, 0, false).isCorrect("yuku"));
+		assertTrue(Challenge.vocab(iku, Direction.FROM_TARGET, 0, false).isCorrect("ゆく"));
 	}
 
 	@Test
@@ -96,7 +96,7 @@ class VocabRepositoryTest {
 		assertTrue(synonyms.stream().anyMatch(word -> "青い".equals(word.kanji())), "青い should be a synonym of 青");
 		assertFalse(synonyms.contains(ao));
 
-		Challenge blue = Challenge.vocab(ao, Direction.EN_TO_JP, 0, false, synonyms);
+		Challenge blue = Challenge.vocab(ao, Direction.TO_TARGET, 0, false, synonyms);
 		assertTrue(blue.isCorrect("aoi"));
 		assertTrue(blue.isCorrect("ao"));
 	}

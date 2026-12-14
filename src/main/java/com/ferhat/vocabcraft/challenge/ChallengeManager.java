@@ -24,6 +24,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import com.ferhat.vocabcraft.language.LanguagePair;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
@@ -137,7 +138,8 @@ public final class ChallengeManager {
 				+ VocabCraftConfig.LATENCY_GRACE_TICKS;
 
 		PlayerStats playerStats = stats.get(player.getUUID());
-		Optional<Built> built = build(type, player, playerStats, direction, deadline, random);
+		LanguagePair pair = config.languagePair();
+		Optional<Built> built = build(type, player, playerStats, pair, direction, deadline, random);
 		if (built.isEmpty()) {
 			if (forcedType != null) {
 				return switch (forcedType) {
@@ -149,7 +151,7 @@ public final class ChallengeManager {
 			// Nothing to ask for the type picked: try the others, vocab first
 			for (ChallengeType other : List.of(ChallengeType.VOCAB, ChallengeType.ITEM, ChallengeType.MOB)) {
 				if (other != type && built.isEmpty()) {
-					built = build(other, player, playerStats, direction, deadline, random);
+					built = build(other, player, playerStats, pair, direction, deadline, random);
 				}
 			}
 			if (built.isEmpty()) {
@@ -169,12 +171,13 @@ public final class ChallengeManager {
 		}
 
 		if (ServerPlayNetworking.canSend(player, ChallengeStartPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new ChallengeStartPayload(direction == Direction.EN_TO_JP,
-					challenge.prompt(), timeLimit * VocabCraftConfig.TICKS_PER_SECOND, icon));
+			ServerPlayNetworking.send(player, new ChallengeStartPayload(challenge.answerLanguage().code(),
+					direction == Direction.FROM_TARGET, challenge.prompt(),
+					timeLimit * VocabCraftConfig.TICKS_PER_SECOND, icon));
 			return StartResult.STARTED;
 		}
 		// Client without the mod: fall back to a chat prompt.
-		String instruction = direction == Direction.EN_TO_JP ? "Say it in Japanese: " : "Say it in English: ";
+		String instruction = "Say it in " + challenge.answerLanguage().name() + ": ";
 		MutableComponent message = prefix()
 				.append(Component.literal(instruction).withStyle(ChatFormatting.YELLOW))
 				.append(Component.literal(challenge.prompt()).withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
@@ -295,30 +298,31 @@ public final class ChallengeManager {
 	}
 
 	/** Builds a challenge of the given type, or empty if there is nothing to ask for it right now. */
-	private Optional<Built> build(ChallengeType type, ServerPlayer player, PlayerStats playerStats, Direction direction,
-								  long deadline, ThreadLocalRandom random) {
+	private Optional<Built> build(ChallengeType type, ServerPlayer player, PlayerStats playerStats, LanguagePair pair,
+								  Direction direction, long deadline, ThreadLocalRandom random) {
 		boolean kana = config.showKanaHint;
 		return switch (type) {
-			case ITEM -> itemFactory.pick(player, playerStats).map(pick -> new Built(
-					Challenge.item(pick.entry(), direction, deadline, kana, pick.target()), pick.stack(), null));
-			case MOB -> mobFactory.pick(player, playerStats).map(pick -> new Built(
-					Challenge.mob(pick.entry(), direction, deadline, kana), pick.icon(), pick.mob()));
-			case VOCAB -> data.vocab().randomWord(config.enabledDecks, random, wordChooser(playerStats)).map(word -> {
-				VocabEntry entry = word.entry();
-				List<VocabEntry> synonyms = direction == Direction.EN_TO_JP
-						? data.vocab().synonyms(entry, config.enabledDecks) : List.of();
-				return new Built(Challenge.vocab(word.deckId(), entry, direction, deadline, kana, synonyms),
-						ItemStack.EMPTY, null);
-			});
+			case ITEM -> itemFactory.pick(player, playerStats, pair).map(pick -> new Built(
+					Challenge.item(pair, pick.entry(), direction, deadline, kana, pick.target()), pick.stack(), null));
+			case MOB -> mobFactory.pick(player, playerStats, pair).map(pick -> new Built(
+					Challenge.mob(pair, pick.entry(), direction, deadline, kana), pick.icon(), pick.mob()));
+			case VOCAB -> data.vocab().randomWord(config.enabledDecks, random, wordChooser(playerStats, pair), pair)
+					.map(word -> {
+						VocabEntry entry = word.entry();
+						List<VocabEntry> synonyms = direction == Direction.TO_TARGET
+								? data.vocab().synonyms(entry, config.enabledDecks, pair) : List.of();
+						return new Built(Challenge.vocab(pair, word.deckId(), entry, direction, deadline, kana, synonyms),
+								ItemStack.EMPTY, null);
+					});
 		};
 	}
 
 	/** Spaced repetition inside the picked deck, or a plain random word when it is turned off. */
-	private VocabRepository.WordChooser wordChooser(PlayerStats playerStats) {
+	private VocabRepository.WordChooser wordChooser(PlayerStats playerStats, LanguagePair pair) {
 		if (!config.spacedRepetition) {
 			return (deck, random) -> Optional.of(deck.words().get(random.nextInt(deck.words().size())));
 		}
-		return (deck, random) -> SpacedRepetition.pick(deck.words(), entry -> Challenge.wordKey(deck.id(), entry),
+		return (deck, random) -> SpacedRepetition.pick(deck.words(), entry -> Challenge.wordKey(deck.id(), entry, pair),
 				playerStats.words, config.reviewPercent, playerStats.lastWord, random);
 	}
 

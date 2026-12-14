@@ -32,17 +32,17 @@ class VocabEntryTest {
 
 	@Test
 	void promptAndSolutionFollowKanaOption() {
-		Challenge withoutKana = Challenge.vocab(TABERU, Direction.JP_TO_EN, 0, false);
+		Challenge withoutKana = Challenge.vocab(TABERU, Direction.FROM_TARGET, 0, false);
 		assertEquals("食べる", withoutKana.prompt());
 		assertEquals("食べる = taberu / to eat", withoutKana.solution());
 
-		Challenge withKana = Challenge.vocab(TABERU, Direction.JP_TO_EN, 0, true);
+		Challenge withKana = Challenge.vocab(TABERU, Direction.FROM_TARGET, 0, true);
 		assertEquals("食べる (たべる)", withKana.prompt());
 	}
 
 	@Test
 	void englishModeAcceptsReading() {
-		Challenge toEn = Challenge.vocab(TABERU, Direction.JP_TO_EN, 0, false);
+		Challenge toEn = Challenge.vocab(TABERU, Direction.FROM_TARGET, 0, false);
 		assertTrue(toEn.isCorrect("to eat"));
 		assertTrue(toEn.isCorrect("taberu"));
 		assertTrue(toEn.isCorrect("たべる"));

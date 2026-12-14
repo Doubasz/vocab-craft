@@ -1,6 +1,7 @@
 package com.ferhat.vocabcraft.challenge;
 
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
+import com.ferhat.vocabcraft.language.LanguagePair;
 import com.ferhat.vocabcraft.stats.PlayerStats;
 import com.ferhat.vocabcraft.stats.SpacedRepetition;
 import com.ferhat.vocabcraft.vocab.VocabData;
@@ -22,7 +23,8 @@ import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Picks a mob the player can see, within {@link #RADIUS} blocks, that has a Japanese name in mobs_curated.json.
+ * Picks a mob the player can see, within {@link #RADIUS} blocks, that has a name in both languages of the pair
+ * in mobs_curated.json.
  */
 public final class MobChallengeFactory {
 	/** How far a mob can be, in blocks. */
@@ -47,7 +49,7 @@ public final class MobChallengeFactory {
 	 * the nearest one is the one that glows. With spaced repetition, kinds whose name the player misses
 	 * come up more often.
 	 */
-	public Optional<Pick> pick(ServerPlayer player, PlayerStats stats) {
+	public Optional<Pick> pick(ServerPlayer player, PlayerStats stats, LanguagePair pair) {
 		List<LivingEntity> nearby = player.level().getEntitiesOfClass(LivingEntity.class,
 				player.getBoundingBox().inflate(RADIUS),
 				entity -> entity.isAlive() && !(entity instanceof Player) && player.hasLineOfSight(entity));
@@ -57,7 +59,8 @@ public final class MobChallengeFactory {
 				.sorted((a, b) -> Double.compare(player.distanceToSqr(a), player.distanceToSqr(b)))
 				.forEach(entity -> {
 					String typeId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
-					data.mobs().get(typeId).ifPresent(entry -> byKind.putIfAbsent(typeId,
+					data.mobs().get(typeId).filter(entry -> entry.has(pair.known().code(), pair.target().code()))
+							.ifPresent(entry -> byKind.putIfAbsent(typeId,
 							new Pick(entity, entry, spawnEgg(typeId))));
 				});
 		List<Pick> candidates = new ArrayList<>(byKind.values());
@@ -68,9 +71,9 @@ public final class MobChallengeFactory {
 		if (!config.spacedRepetition) {
 			return Optional.of(candidates.get(random.nextInt(candidates.size())));
 		}
-		List<Pick> others = candidates.stream().filter(pick -> !key(pick).equals(stats.lastWord)).toList();
+		List<Pick> others = candidates.stream().filter(pick -> !key(pick, pair).equals(stats.lastWord)).toList();
 		List<Pick> choices = others.isEmpty() ? candidates : others;
-		return SpacedRepetition.weighted(choices, pick -> SpacedRepetition.weight(stats.words.get(key(pick))), random);
+		return SpacedRepetition.weighted(choices, pick -> SpacedRepetition.weight(stats.words.get(key(pick, pair))), random);
 	}
 
 	/** Makes the mob glow until the challenge ends, so the player knows which one is meant. */
@@ -78,8 +81,8 @@ public final class MobChallengeFactory {
 		mob.addEffect(new MobEffectInstance(MobEffects.GLOWING, ticks, 0, false, false));
 	}
 
-	private static String key(Pick pick) {
-		return Challenge.wordKey(Challenge.MOBS_KEY, pick.entry());
+	private static String key(Pick pick, LanguagePair pair) {
+		return Challenge.wordKey(Challenge.MOBS_KEY, pick.entry(), pair);
 	}
 
 	/** "minecraft:zombie" → a zombie spawn egg, or empty for mobs without one. */

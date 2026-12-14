@@ -4,6 +4,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+Minecraft 26.4, mob challenges and Anki import.
+
 ### Added
 - **Mob challenges**: name a mob within 16 blocks that you can see. It glows during the challenge so you know
   which one is meant, and its spawn egg is the panel icon. Fail and lose a heart. 83 hand-written mob names

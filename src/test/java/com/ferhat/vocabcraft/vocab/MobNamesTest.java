@@ -25,7 +25,7 @@ class MobNamesTest {
 	void katakanaRomajiAndKanjiAreAccepted() {
 		Map<String, VocabEntry> mobs = ItemDictionary.loadMobs().entries();
 		VocabEntry zombie = mobs.get("minecraft:zombie");
-		Challenge toJapanese = Challenge.mob(zombie, Direction.EN_TO_JP, 0, false);
+		Challenge toJapanese = Challenge.mob(zombie, Direction.TO_TARGET, 0, false);
 		assertEquals(ChallengeType.MOB, toJapanese.type());
 		assertEquals("mobs/zombie", toJapanese.wordKey());
 		assertEquals("Zombie", toJapanese.prompt());
@@ -34,11 +34,11 @@ class MobNamesTest {
 		assertTrue(toJapanese.isCorrect("ぞんび"));
 
 		VocabEntry cow = mobs.get("minecraft:cow");
-		assertTrue(Challenge.mob(cow, Direction.EN_TO_JP, 0, false).isCorrect("ウシ"));
-		assertTrue(Challenge.mob(cow, Direction.EN_TO_JP, 0, false).isCorrect("牛"));
-		Challenge toEnglish = Challenge.mob(cow, Direction.JP_TO_EN, 0, false);
+		assertTrue(Challenge.mob(cow, Direction.TO_TARGET, 0, false).isCorrect("ウシ"));
+		assertTrue(Challenge.mob(cow, Direction.TO_TARGET, 0, false).isCorrect("牛"));
+		Challenge toEnglish = Challenge.mob(cow, Direction.FROM_TARGET, 0, false);
 		assertEquals("牛", toEnglish.prompt());
 		assertTrue(toEnglish.isCorrect("cow"));
-		assertTrue(Challenge.mob(mobs.get("minecraft:polar_bear"), Direction.EN_TO_JP, 0, false).isCorrect("shirokuma"));
+		assertTrue(Challenge.mob(mobs.get("minecraft:polar_bear"), Direction.TO_TARGET, 0, false).isCorrect("shirokuma"));
 	}
 }

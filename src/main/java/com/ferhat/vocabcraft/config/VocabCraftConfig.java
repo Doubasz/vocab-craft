@@ -1,5 +1,7 @@
 package com.ferhat.vocabcraft.config;
 
+import com.ferhat.vocabcraft.language.LanguagePair;
+import com.ferhat.vocabcraft.language.Languages;
 import com.ferhat.vocabcraft.VocabCraftMod;
 import com.ferhat.vocabcraft.challenge.HintMode;
 import com.ferhat.vocabcraft.penalty.ItemPenaltyMode;
@@ -56,6 +58,12 @@ public final class VocabCraftConfig {
 
 	/** Seconds the player has to answer. */
 	public int timeLimitSeconds = 15;
+
+	/** Language the players speak: prompts are in it, and translations into it are accepted ("en", "fr", "es", "de", "ja"). */
+	public String knownLanguage = Languages.ENGLISH_CODE;
+
+	/** Language the players learn. Only words that exist in both languages are asked. */
+	public String targetLanguage = Languages.JAPANESE_CODE;
 
 	/** Show the kana reading next to kanji, e.g. "食べる (たべる)" instead of "食べる". */
 	public boolean showKanaHint = false;
@@ -188,6 +196,11 @@ public final class VocabCraftConfig {
 		if (hints == null) {
 			hints = HintMode.AUTO;
 		}
+		if (!Languages.isSupported(knownLanguage) || !Languages.isSupported(targetLanguage)
+				|| knownLanguage.equals(targetLanguage)) {
+			knownLanguage = LanguagePair.DEFAULT.known().code();
+			targetLanguage = LanguagePair.DEFAULT.target().code();
+		}
 		if (itemPenaltyMode == null) {
 			itemPenaltyMode = ItemPenaltyMode.STACK;
 		}
@@ -197,6 +210,11 @@ public final class VocabCraftConfig {
 		if (enabledDecks == null || enabledDecks.isEmpty()) {
 			enabledDecks = new ArrayList<>(DEFAULT_DECKS);
 		}
+	}
+
+	/** The language pair players learn with. */
+	public LanguagePair languagePair() {
+		return LanguagePair.of(knownLanguage, targetLanguage);
 	}
 
 	private static int clamp(int value, int min, int max) {

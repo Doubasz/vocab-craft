@@ -1,5 +1,8 @@
 package com.ferhat.vocabcraft.command;
 
+import com.ferhat.vocabcraft.language.Language;
+import com.ferhat.vocabcraft.language.LanguagePair;
+import com.ferhat.vocabcraft.language.Languages;
 import com.ferhat.vocabcraft.VocabCraftMod;
 import com.ferhat.vocabcraft.challenge.ChallengeManager;
 import com.ferhat.vocabcraft.challenge.ChallengeType;
@@ -62,6 +65,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config                       show current settings
  * /vocabcraft config interval &lt;s&gt;          fixed interval between challenges
  * /vocabcraft config interval &lt;min&gt; &lt;max&gt; random interval in [min, max]
+ * /vocabcraft config language &lt;known&gt; &lt;target&gt;  the players' language and the one they learn (en fr es de ja)
  * /vocabcraft config timeLimit &lt;s&gt;         seconds to answer
  * /vocabcraft config showKana &lt;true|false&gt; show kana next to kanji
  * /vocabcraft config sounds &lt;true|false&gt;   quiz sounds on or off
@@ -134,6 +138,7 @@ public final class VocabCraftCommand {
 												.executes(ctx -> setInterval(ctx, manager, config,
 														IntegerArgument.getInteger(ctx, "seconds"),
 														IntegerArgument.getInteger(ctx, "max"))))))
+						.then(language(config, data))
 						.then(Commands.literal("timeLimit")
 								.then(Commands.argument("seconds", IntegerArgument.integer(MIN_TIME_LIMIT, MAX_TIME_LIMIT))
 										.executes(ctx -> {
@@ -289,10 +294,51 @@ public final class VocabCraftCommand {
 		for (Deck deck : vocab.decks()) {
 			boolean enabled = config.enabledDecks.contains(deck.id());
 			message.append(Component.literal("\n  " + (enabled ? "✓ " : "   ") + deck.id() + " — " + deck.title()
-					+ " (" + deck.words().size() + " words)").withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.GRAY));
+					+ " (" + deck.words().size() + " words, " + String.join(" ", VocabRepository.languages(deck)) + ")")
+					.withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.GRAY));
 		}
 		ctx.getSource().sendSuccess(() -> message, false);
 		return 1;
+	}
+
+	/** {@code language <known> <target>}: one literal per language code, so no custom suggestion is needed. */
+	private static LiteralArgumentBuilder<CommandSourceStack> language(VocabCraftConfig config, VocabData data) {
+		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("language");
+		for (Language known : Languages.all()) {
+			LiteralArgumentBuilder<CommandSourceStack> knownNode = Commands.literal(known.code());
+			for (Language target : Languages.all()) {
+				if (target != known) {
+					knownNode.then(Commands.literal(target.code())
+							.executes(ctx -> setLanguage(ctx, config, data, new LanguagePair(known, target))));
+				}
+			}
+			root.then(knownNode);
+		}
+		return root;
+	}
+
+	private static int setLanguage(CommandContext<CommandSourceStack> ctx, VocabCraftConfig config, VocabData data,
+								   LanguagePair pair) {
+		config.knownLanguage = pair.known().code();
+		config.targetLanguage = pair.target().code();
+		int words = 0;
+		for (String deckId : config.enabledDecks) {
+			Optional<Deck> deck = data.vocab().deck(deckId);
+			if (deck.isPresent()) {
+				words += data.vocab().forPair(deck.get(), pair).words().size();
+			}
+		}
+		saved(ctx, config, "Language: " + describe(pair) + " (" + words + " words in the enabled decks)");
+		if (words == 0) {
+			ctx.getSource().sendFailure(Component.literal("No enabled deck has words in both " + pair.known().name()
+					+ " and " + pair.target().name() + ". Enable another deck, see /vocabcraft decks."));
+		}
+		return 1;
+	}
+
+	/** "learning Japanese from English" */
+	private static String describe(LanguagePair pair) {
+		return "learning " + pair.target().name() + " from " + pair.known().name();
 	}
 
 	private static LiteralArgumentBuilder<CommandSourceStack> hints(String name, HintMode mode, VocabCraftConfig config) {
@@ -436,11 +482,11 @@ public final class VocabCraftCommand {
 				yield 0;
 			}
 			case NO_ELIGIBLE_ITEM -> {
-				source.sendFailure(Component.literal("No item in your inventory has a Japanese name yet."));
+				source.sendFailure(Component.literal("No item in your inventory has a name in both of your languages yet."));
 				yield 0;
 			}
 			case NO_MOB_NEARBY -> {
-				source.sendFailure(Component.literal("No mob with a Japanese name in sight (within "
+				source.sendFailure(Component.literal("No mob with a name in both of your languages in sight (within "
 						+ (int) MobChallengeFactory.RADIUS + " blocks)."));
 				yield 0;
 			}
@@ -471,6 +517,7 @@ public final class VocabCraftCommand {
 				: config.minIntervalSeconds + "-" + config.maxIntervalSeconds + "s";
 		ctx.getSource().sendSuccess(() -> Component.literal("Vocab Craft settings:").withStyle(ChatFormatting.AQUA)
 				.append(Component.literal("\n  interval: " + interval).withStyle(ChatFormatting.GRAY))
+				.append(Component.literal("\n  language: " + describe(config.languagePair())).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  timeLimit: " + config.timeLimitSeconds + "s").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  showKana: " + config.showKanaHint).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  sounds: " + config.playSounds).withStyle(ChatFormatting.GRAY))

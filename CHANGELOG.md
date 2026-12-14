@@ -4,6 +4,23 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Added
+- **Languages** (first step of multi-language support): words can now be in Japanese, English, French,
+  Spanish and German. The server picks the players' language and the one they learn with
+  `/vocabcraft config language <known> <target>` (default `en ja`, unchanged). Only words that exist in
+  both languages are asked. The quiz panel says "Say it in French", etc.
+- Custom decks and item/mob lists accept `fr`, `es` and `de` lists next to `en`.
+- French, Spanish and German answers ignore accents, capitals and a leading article if the player types one (`le chat` = `chat`);
+  German accepts `ae`/`a` for `ä` and `ss` for `ß`.
+- `/vocabcraft decks` shows the languages of each deck.
+
+### Changed
+- The death message no longer mentions Japanese: "<player> forgot their words". Translated into French,
+  Spanish and German.
+- A word in a custom deck needs at least two languages (before: `kana` and `en`).
+- The quiz panel packet changed: client and server must both run this version. A client with an older
+  version gets the challenges in chat.
+
 ## [0.3.0] - 2026-12-14
 
 Minecraft 26.4, mob challenges and Anki import.

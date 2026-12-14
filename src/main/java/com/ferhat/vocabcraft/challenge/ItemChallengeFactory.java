@@ -1,6 +1,7 @@
 package com.ferhat.vocabcraft.challenge;
 
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
+import com.ferhat.vocabcraft.language.LanguagePair;
 import com.ferhat.vocabcraft.stats.PlayerStats;
 import com.ferhat.vocabcraft.stats.SpacedRepetition;
 import com.ferhat.vocabcraft.vocab.ItemDictionary;
@@ -18,7 +19,8 @@ import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
- * Picks a random inventory item that has a Japanese name in the dictionary chosen by {@code itemNames}.
+ * Picks a random inventory item that has a name in both languages of the pair, in the dictionary chosen by
+ * {@code itemNames}.
  */
 public final class ItemChallengeFactory {
 	private final VocabCraftConfig config;
@@ -37,7 +39,7 @@ public final class ItemChallengeFactory {
 	 * Returns an eligible item from hotbar, main inventory, armor and offhand, or empty if there is none.
 	 * With spaced repetition, items whose name the player often misses come up more often.
 	 */
-	public Optional<Pick> pick(ServerPlayer player, PlayerStats stats) {
+	public Optional<Pick> pick(ServerPlayer player, PlayerStats stats, LanguagePair pair) {
 		ItemDictionary dictionary = config.itemNames == ItemNames.CURATED ? data.curatedItems() : data.allItems();
 		Inventory inventory = player.getInventory();
 		List<Pick> candidates = new ArrayList<>();
@@ -48,7 +50,8 @@ public final class ItemChallengeFactory {
 			}
 			String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
 			int finalSlot = slot;
-			dictionary.get(itemId).ifPresent(entry -> candidates.add(new Pick(
+			dictionary.get(itemId).filter(entry -> entry.has(pair.known().code(), pair.target().code()))
+					.ifPresent(entry -> candidates.add(new Pick(
 					new ItemTarget(finalSlot, stack.getItem(), stack.getCount()), stack.copy(), entry)));
 		}
 		if (candidates.isEmpty()) {
@@ -59,12 +62,12 @@ public final class ItemChallengeFactory {
 			return Optional.of(candidates.get(random.nextInt(candidates.size())));
 		}
 		// Not the same item twice in a row, if there is another choice
-		List<Pick> others = candidates.stream().filter(pick -> !key(pick).equals(stats.lastWord)).toList();
+		List<Pick> others = candidates.stream().filter(pick -> !key(pick, pair).equals(stats.lastWord)).toList();
 		List<Pick> choices = others.isEmpty() ? candidates : others;
-		return SpacedRepetition.weighted(choices, pick -> SpacedRepetition.weight(stats.words.get(key(pick))), random);
+		return SpacedRepetition.weighted(choices, pick -> SpacedRepetition.weight(stats.words.get(key(pick, pair))), random);
 	}
 
-	private static String key(Pick pick) {
-		return Challenge.wordKey(Challenge.ITEMS_KEY, pick.entry());
+	private static String key(Pick pick, LanguagePair pair) {
+		return Challenge.wordKey(Challenge.ITEMS_KEY, pick.entry(), pair);
 	}
 }

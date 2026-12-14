@@ -1,7 +1,8 @@
 package com.ferhat.vocabcraft.vocab;
 
-import com.ferhat.vocabcraft.text.AnswerMatcher;
-import com.ferhat.vocabcraft.text.KanaConverter;
+import com.ferhat.vocabcraft.language.Language;
+import com.ferhat.vocabcraft.language.LanguagePair;
+import com.ferhat.vocabcraft.language.Languages;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 
@@ -22,23 +23,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.random.RandomGenerator;
-import java.util.regex.Pattern;
 
 /**
  * All known decks: the bundled JLPT decks plus custom decks from config/vocabcraft/decks/*.json.
  *
- * <p>Deck JSON: {@code {"id", "title", "words": [{"id", "kanji"?, "kana", "alt"?, "romaji"?, "en": [...]}]}}.
- * Romaji is generated from the kana when missing.
+ * <p>Deck JSON: {@code {"id", "title", "words": [{"id", "kanji"?, "kana"?, "alt"?, "romaji"?, "en"?, "fr"?,
+ * "es"?, "de"?}]}}. A word has Japanese if it has a kana reading (romaji is generated when missing), and one
+ * list of forms per other language it is in, the main one first. A word needs at least one language; it is
+ * only asked to players whose two languages it has.
  */
 public final class VocabRepository {
 	public static final List<String> BUNDLED_DECKS = List.of("jlpt_n5", "jlpt_n4", "jlpt_n3", "jlpt_n2", "jlpt_n1");
 	private static final String BUNDLED_PATH = "/vocabcraft/decks/%s.json";
-	private static final Pattern NOTES = Pattern.compile("\\s*\\([^)]*\\)");
 
 	private final Map<String, Deck> decks = new LinkedHashMap<>();
-	/** Per deck: normalized English meaning → words with that meaning. */
-	private final Map<String, Map<String, List<VocabEntry>>> meaningIndex = new HashMap<>();
+	/** Per deck and language ("jlpt_n5|en"): comparison key of a form → words with that form. */
+	private final Map<String, Map<String, List<VocabEntry>>> meaningIndex = new ConcurrentHashMap<>();
+	/** Per deck and language pair ("jlpt_n5|en>ja"): the deck's words that are in both languages. */
+	private final Map<String, Deck> pairDecks = new ConcurrentHashMap<>();
 	private final List<String> errors = new ArrayList<>();
 
 	/** Loads the bundled decks, then every *.json in {@code customDir} (if it exists). */
@@ -78,7 +83,7 @@ public final class VocabRepository {
 	 *
 	 * @param fallbackId id used when the file has none (the file name for custom decks)
 	 * @throws JsonParseException       on malformed JSON
-	 * @throws IllegalArgumentException on a word without kana or English meaning
+	 * @throws IllegalArgumentException on a word in fewer than two languages
 	 */
 	public static Deck parse(Reader reader, String fallbackId) {
 		DeckJson json = new Gson().fromJson(reader, DeckJson.class);
@@ -88,26 +93,57 @@ public final class VocabRepository {
 		String id = json.id != null ? json.id : fallbackId;
 		List<VocabEntry> words = new ArrayList<>(json.words.size());
 		for (WordJson word : json.words) {
-			if (word.kana == null || word.en == null || word.en.isEmpty()) {
-				throw new IllegalArgumentException("word " + word.id + " needs \"kana\" and \"en\"");
+			Map<String, List<String>> latin = new LinkedHashMap<>();
+			latin.put(Languages.ENGLISH_CODE, word.en);
+			latin.put(Languages.FRENCH_CODE, word.fr);
+			latin.put(Languages.SPANISH_CODE, word.es);
+			latin.put(Languages.GERMAN_CODE, word.de);
+			String wordId = word.id != null ? word.id : defaultId(word);
+			if (wordId == null) {
+				throw new IllegalArgumentException("a word has no language (needs \"kana\", \"en\", \"fr\", \"es\" or \"de\")");
 			}
-			List<String> romaji = word.romaji != null && !word.romaji.isEmpty()
-					? word.romaji : List.of(KanaConverter.toRomaji(word.kana));
-			String wordId = word.id != null ? word.id : (word.kanji != null ? word.kanji : word.kana) + "|" + word.kana;
-			words.add(new VocabEntry(wordId, word.kanji, word.kana, romaji, word.en, word.alt));
+			VocabEntry entry = VocabEntry.fromFields(wordId, word.kanji, word.kana, word.romaji, word.alt, latin);
+			if (entry.terms().size() < 2) {
+				throw new IllegalArgumentException("word " + wordId + " needs at least two languages to be asked");
+			}
+			words.add(entry);
 		}
 		return new Deck(id, json.title != null ? json.title : id, words);
 	}
 
-	private void add(Deck deck) {
-		decks.put(deck.id(), deck);
-		Map<String, List<VocabEntry>> index = new HashMap<>();
-		for (VocabEntry word : deck.words()) {
-			for (String meaning : word.en()) {
-				index.computeIfAbsent(meaningKey(meaning), key -> new ArrayList<>()).add(word);
+	/** "食べる|たべる" for Japanese words (as before languages were added), else the first form ("cat"). */
+	private static String defaultId(WordJson word) {
+		if (word.kana != null) {
+			return (word.kanji != null ? word.kanji : word.kana) + "|" + word.kana;
+		}
+		for (List<String> forms : List.of(nonNull(word.en), nonNull(word.fr), nonNull(word.es), nonNull(word.de))) {
+			if (!forms.isEmpty()) {
+				return forms.getFirst();
 			}
 		}
-		meaningIndex.put(deck.id(), index);
+		return null;
+	}
+
+	private static List<String> nonNull(List<String> list) {
+		return list == null ? List.of() : list;
+	}
+
+	private void add(Deck deck) {
+		decks.put(deck.id(), deck);
+	}
+
+	/** The words of a deck that exist in both languages of the pair (cached). */
+	public Deck forPair(Deck deck, LanguagePair pair) {
+		return pairDecks.computeIfAbsent(deck.id() + "|" + pair, key -> new Deck(deck.id(), deck.title(),
+				deck.words().stream().filter(word -> word.has(pair.known().code(), pair.target().code())).toList()));
+	}
+
+	/** Language codes used by at least one word of the deck, Japanese first. */
+	public static Set<String> languages(Deck deck) {
+		Set<String> codes = new TreeSet<>((a, b) -> a.equals(b) ? 0
+				: a.equals(Languages.JAPANESE_CODE) ? -1 : b.equals(Languages.JAPANESE_CODE) ? 1 : a.compareTo(b));
+		deck.words().forEach(word -> codes.addAll(word.terms().keySet()));
+		return codes;
 	}
 
 	public Optional<Deck> deck(String id) {
@@ -129,7 +165,7 @@ public final class VocabRepository {
 	 */
 	public Optional<DeckWord> randomWord(Collection<String> enabledDecks, RandomGenerator random) {
 		return randomWord(enabledDecks, random,
-				(deck, r) -> Optional.of(deck.words().get(r.nextInt(deck.words().size()))));
+				(deck, r) -> Optional.of(deck.words().get(r.nextInt(deck.words().size()))), LanguagePair.DEFAULT);
 	}
 
 	/** Chooses the word inside the deck that was picked, e.g. by spaced repetition. */
@@ -138,11 +174,17 @@ public final class VocabRepository {
 		Optional<VocabEntry> choose(Deck deck, RandomGenerator random);
 	}
 
-	/** Like {@link #randomWord(Collection, RandomGenerator)}, with {@code chooser} picking the word in the deck. */
-	public Optional<DeckWord> randomWord(Collection<String> enabledDecks, RandomGenerator random, WordChooser chooser) {
+	/**
+	 * Like {@link #randomWord(Collection, RandomGenerator)}, with {@code chooser} picking the word in the deck,
+	 * among the words that exist in both languages of {@code pair}. Decks with no such word are skipped.
+	 */
+	public Optional<DeckWord> randomWord(Collection<String> enabledDecks, RandomGenerator random, WordChooser chooser,
+										 LanguagePair pair) {
 		List<Deck> candidates = enabledDecks.stream()
 				.map(decks::get)
-				.filter(deck -> deck != null && !deck.words().isEmpty())
+				.filter(deck -> deck != null)
+				.map(deck -> forPair(deck, pair))
+				.filter(deck -> !deck.words().isEmpty())
 				.toList();
 		if (candidates.isEmpty()) {
 			return Optional.empty();
@@ -151,26 +193,52 @@ public final class VocabRepository {
 		return chooser.choose(deck, random).map(entry -> new DeckWord(deck.id(), entry));
 	}
 
-	/**
-	 * Other words in the enabled decks that share the word's prompt meaning, e.g. 青い for 青 ("blue").
-	 * They are accepted too when the player is asked to say the meaning in Japanese.
-	 */
+	/** Synonyms for English speakers learning Japanese, see {@link #synonyms(VocabEntry, Collection, LanguagePair)}. */
 	public List<VocabEntry> synonyms(VocabEntry word, Collection<String> enabledDecks) {
-		String key = meaningKey(word.en().getFirst());
+		return synonyms(word, enabledDecks, LanguagePair.DEFAULT);
+	}
+
+	/**
+	 * Other words in the enabled decks that share the word's prompt (its main form in the player's language),
+	 * e.g. 青い for 青 ("blue"). They are accepted too when the player is asked to translate that prompt.
+	 */
+	public List<VocabEntry> synonyms(VocabEntry word, Collection<String> enabledDecks, LanguagePair pair) {
+		Language known = pair.known();
+		Optional<Term> prompt = word.term(known.code());
+		if (prompt.isEmpty()) {
+			return List.of();
+		}
+		String key = known.key(prompt.get().written());
 		Set<VocabEntry> result = new LinkedHashSet<>();
 		for (String deckId : enabledDecks) {
-			Map<String, List<VocabEntry>> index = meaningIndex.get(deckId);
-			if (index != null) {
-				result.addAll(index.getOrDefault(key, List.of()));
+			Deck deck = decks.get(deckId);
+			if (deck != null) {
+				result.addAll(index(deck, known).getOrDefault(key, List.of()));
 			}
 		}
 		result.remove(word);
+		result.removeIf(other -> !other.has(pair.target().code()));
 		return List.copyOf(result);
+	}
+
+	/** Comparison key of every form in {@code language} → words with that form, for one deck (cached). */
+	private Map<String, List<VocabEntry>> index(Deck deck, Language language) {
+		return meaningIndex.computeIfAbsent(deck.id() + "|" + language.code(), cacheKey -> {
+			Map<String, List<VocabEntry>> index = new HashMap<>();
+			for (VocabEntry word : deck.words()) {
+				word.term(language.code()).ifPresent(term -> {
+					for (String form : term.forms()) {
+						index.computeIfAbsent(language.key(form), key -> new ArrayList<>()).add(word);
+					}
+				});
+			}
+			return index;
+		});
 	}
 
 	/** "(my) older sister (humble)" → "older sister": notes dropped, then normalized like an answer. */
 	static String meaningKey(String meaning) {
-		return AnswerMatcher.normalizeEnglish(NOTES.matcher(meaning).replaceAll(""));
+		return Languages.ENGLISH.key(meaning);
 	}
 
 	private static final class DeckJson {
@@ -186,5 +254,8 @@ public final class VocabRepository {
 		List<String> alt;
 		List<String> romaji;
 		List<String> en;
+		List<String> fr;
+		List<String> es;
+		List<String> de;
 	}
 }

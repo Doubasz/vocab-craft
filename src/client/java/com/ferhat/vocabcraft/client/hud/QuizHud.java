@@ -1,5 +1,7 @@
 package com.ferhat.vocabcraft.client.hud;
 
+import com.ferhat.vocabcraft.language.Language;
+import com.ferhat.vocabcraft.language.Languages;
 import com.ferhat.vocabcraft.net.ChallengeCancelPayload;
 import com.ferhat.vocabcraft.net.ChallengeResultPayload;
 import com.ferhat.vocabcraft.net.ChallengeStartPayload;
@@ -13,6 +15,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
 
+import java.util.Locale;
 /**
  * Quiz panel at the top center of the screen. Does not take input or pause the game; the player answers in chat.
  *
@@ -38,7 +41,8 @@ public final class QuizHud implements HudElement {
 	private static final int YELLOW = 0xFFF2C94C;
 	private static final int GREEN = 0xFF6FCF97;
 	private static final int RED = 0xFFEB5757;
-	private static final int JAPANESE_PROMPT = 0xFFFF8080;
+	/** Prompt in the language being learned. */
+	private static final int TARGET_PROMPT = 0xFFFF8080;
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int GRAY = 0xFFB0B0B0;
 	private static final int CANCELLED = 0xFF8A8A8A;
@@ -57,7 +61,8 @@ public final class QuizHud implements HudElement {
 		boolean resolved = ClientChallengeState.isResolved();
 
 		int accent = cancelled != null ? CANCELLED : result == null ? YELLOW : result.correct() ? GREEN : RED;
-		String header = challenge.toJapanese() ? "SAY IT IN JAPANESE" : "SAY IT IN ENGLISH";
+		String header = "SAY IT IN " + Languages.get(challenge.answerLanguage()).map(Language::name)
+				.orElse(challenge.answerLanguage()).toUpperCase(Locale.ROOT);
 		int remaining = ClientChallengeState.remainingTicks();
 		// Top-right corner: seconds left, then what was lost once resolved.
 		String corner = cancelled != null ? cancelled.reason() : result == null ? (remaining + 19) / 20 + "s" : result.penalty();
@@ -109,7 +114,7 @@ public final class QuizHud implements HudElement {
 		graphics.pose().translate(x, y);
 		graphics.pose().scale(PROMPT_SCALE, PROMPT_SCALE);
 		String fittedPrompt = font.plainSubstrByWidth(prompt, Math.round((contentWidth - hintSpace) / PROMPT_SCALE));
-		graphics.text(font, fittedPrompt, 0, 0, challenge.toJapanese() ? WHITE : JAPANESE_PROMPT, true);
+		graphics.text(font, fittedPrompt, 0, 0, challenge.promptIsTarget() ? TARGET_PROMPT : WHITE, true);
 		graphics.pose().popMatrix();
 		if (!hint.isEmpty()) {
 			// 1x, on the baseline of the 2x prompt

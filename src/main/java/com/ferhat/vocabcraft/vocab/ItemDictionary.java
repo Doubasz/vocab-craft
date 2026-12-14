@@ -1,6 +1,6 @@
 package com.ferhat.vocabcraft.vocab;
 
-import com.ferhat.vocabcraft.text.KanaConverter;
+import com.ferhat.vocabcraft.language.Languages;
 import com.google.gson.Gson;
 import com.google.gson.JsonParseException;
 import com.google.gson.reflect.TypeToken;
@@ -87,19 +87,24 @@ public final class ItemDictionary {
 		return new ItemDictionary(merged);
 	}
 
+	/** Language by language: the main entry's term stays first, the other's forms become alternatives. */
 	private static VocabEntry combine(VocabEntry main, VocabEntry other) {
-		Set<String> alternatives = new LinkedHashSet<>(main.alternatives());
-		if (other.kanji() != null) {
-			alternatives.add(other.kanji());
-		}
-		alternatives.add(other.kana());
-		alternatives.addAll(other.alternatives());
-		alternatives.remove(main.kana());
-		alternatives.remove(main.kanji());
+		Map<String, Term> terms = new LinkedHashMap<>(main.terms());
+		other.terms().forEach((language, term) -> terms.merge(language, term, ItemDictionary::combine));
+		return new VocabEntry(main.id(), terms);
+	}
 
-		List<String> romaji = new ArrayList<>(new LinkedHashSet<>(concat(main.romaji(), other.romaji())));
-		List<String> en = new ArrayList<>(new LinkedHashSet<>(concat(main.en(), other.en())));
-		return new VocabEntry(main.id(), main.kanji(), main.kana(), romaji, en, new ArrayList<>(alternatives));
+	private static Term combine(Term main, Term other) {
+		Set<String> alternatives = new LinkedHashSet<>(main.alternatives());
+		alternatives.add(other.written());
+		if (other.reading() != null) {
+			alternatives.add(other.reading());
+		}
+		alternatives.addAll(other.alternatives());
+		alternatives.remove(main.written());
+		alternatives.remove(main.reading());
+		List<String> romanization = new ArrayList<>(new LinkedHashSet<>(concat(main.romanization(), other.romanization())));
+		return new Term(main.written(), main.reading(), romanization, new ArrayList<>(alternatives));
 	}
 
 	private static List<String> concat(List<String> a, List<String> b) {
@@ -120,13 +125,16 @@ public final class ItemDictionary {
 		if (list != null) {
 			for (Json json : list) {
 				String key = json.item != null ? json.item : json.mob;
-				if (key == null || json.kana == null || json.en == null) {
-					throw new IllegalArgumentException("Entry needs item (or mob), kana and en: " + key);
+				if (key == null || json.en == null) {
+					throw new IllegalArgumentException("Entry needs item (or mob) and en: " + key);
 				}
 				String id = key.substring(key.indexOf(':') + 1);
-				List<String> romaji = json.romaji != null && !json.romaji.isEmpty()
-						? json.romaji : List.of(KanaConverter.toRomaji(json.kana));
-				VocabEntry entry = new VocabEntry(id, json.kanji, json.kana, romaji, json.en, json.alt);
+				Map<String, List<String>> latin = new LinkedHashMap<>();
+				latin.put(Languages.ENGLISH_CODE, json.en);
+				latin.put(Languages.FRENCH_CODE, json.fr);
+				latin.put(Languages.SPANISH_CODE, json.es);
+				latin.put(Languages.GERMAN_CODE, json.de);
+				VocabEntry entry = VocabEntry.fromFields(id, json.kanji, json.kana, json.romaji, json.alt, latin);
 				if (entries.put(key, entry) != null) {
 					throw new IllegalArgumentException("Duplicate entry " + key);
 				}
@@ -152,6 +160,9 @@ public final class ItemDictionary {
 		String kana;
 		List<String> romaji;
 		List<String> en;
+		List<String> fr;
+		List<String> es;
+		List<String> de;
 		List<String> alt;
 	}
 }

@@ -367,7 +367,8 @@ French, German… Japanese stays the first and best-supported language.
 languages, HSK 1–6 for Chinese, TOPIK for Korean). Check every source's license before importing, like the JLPT lists.
 
 **Steps**
-1. Refactor with no behavior change: the `Language` interface, `JapaneseLanguage`, neutral word keys, `language` field in decks. All current tests must still pass.
+1. ✅ Refactor with no behavior change: `Language` interface (`language/`), `JapaneseLanguage`, `LatinLanguage` (en/fr/es/de: accents, articles, umlauts), a word = one `Term` per language, `fr`/`es`/`de` fields in decks and item lists, server pair `knownLanguage`/`targetLanguage` + `/vocabcraft config language`. Stats keys of Japanese words unchanged; other targets get `@<lang>`. All tests still pass.
+   - Next: bundled multilingual word lists for en/fr/es/de/ja from Wiktionary translations (CC BY-SA), item and mob names in fr/es/de, then the per-player choice.
 2. Add **one Latin-script language** (Spanish or French) first: cheapest way to prove the abstraction (no new script, only accent and article rules).
 3. Add **Korean**, then **Chinese**: new scripts and romanizations, with their own converter and unit tests.
 4. Per-player language choice and translated UI.

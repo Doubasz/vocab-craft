@@ -35,13 +35,13 @@ class ItemDictionaryTest {
 	void curatedEntriesAcceptTheirOwnForms() {
 		ItemDictionary.loadCurated().entries().forEach((itemId, word) -> {
 			assertTrue(word.romaji().getFirst().matches("[a-z' ]+"), itemId + " → " + word.romaji().getFirst());
-			Challenge toJp = Challenge.item(word, Direction.EN_TO_JP, 0, false, null);
+			Challenge toJp = Challenge.item(word, Direction.TO_TARGET, 0, false, null);
 			word.romaji().forEach(romaji -> assertTrue(toJp.isCorrect(romaji), itemId + " / " + romaji));
 			assertTrue(toJp.isCorrect(word.kana()), itemId + " kana");
 			if (word.kanji() != null) {
 				assertTrue(toJp.isCorrect(word.kanji()), itemId + " kanji");
 			}
-			Challenge toEn = Challenge.item(word, Direction.JP_TO_EN, 0, false, null);
+			Challenge toEn = Challenge.item(word, Direction.FROM_TARGET, 0, false, null);
 			word.en().forEach(en -> assertTrue(toEn.isCorrect(en), itemId + " / " + en));
 		});
 	}
@@ -99,7 +99,7 @@ class ItemDictionaryTest {
 
 	private static void assertAccepts(ItemDictionary dictionary, String itemId, String... answers) {
 		VocabEntry word = dictionary.get(itemId).orElseThrow(() -> new AssertionError(itemId + " missing"));
-		Challenge challenge = Challenge.item(word, Direction.EN_TO_JP, 0, false, null);
+		Challenge challenge = Challenge.item(word, Direction.TO_TARGET, 0, false, null);
 		for (String answer : answers) {
 			assertTrue(challenge.isCorrect(answer), itemId + " should accept " + answer);
 		}

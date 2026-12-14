@@ -1,39 +1,42 @@
 package com.ferhat.vocabcraft.challenge;
 
-import com.ferhat.vocabcraft.text.AnswerMatcher;
+import com.ferhat.vocabcraft.language.Language;
+import com.ferhat.vocabcraft.language.LanguagePair;
+import com.ferhat.vocabcraft.language.Languages;
+import com.ferhat.vocabcraft.vocab.Term;
 import com.ferhat.vocabcraft.vocab.VocabEntry;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.IntPredicate;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Objects;
 
 /**
  * An active challenge for one player.
  *
+ * @param direction    translate into the language being learned, or out of it
  * @param deadlineTick last server tick on which an answer is still accepted
- * @param showKana     show the kana reading next to kanji
+ * @param showKana     show the reading next to words that need one (kanji)
  * @param type         vocab, item or mob challenge
  * @param itemTarget   the inventory item at stake (item challenges only), else {@code null}
- * @param synonyms     other words with the same meaning, also accepted in EN→JP (青い for "blue" → 青)
- * @param wordKey      stable key for per-word stats: "&lt;deck id&gt;/&lt;word id&gt;", or "items/&lt;item id&gt;"
+ * @param synonyms     other words with the same prompt, also accepted in {@link Direction#TO_TARGET}
+ *                     (青い for "blue" → 青)
+ * @param wordKey      stable key for per-word stats, see {@link #wordKey(String, VocabEntry, LanguagePair)}
+ * @param pair         the player's language and the one they learn; the word has a term in both
  */
 public record Challenge(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana,
-						ChallengeType type, ItemTarget itemTarget, List<VocabEntry> synonyms, String wordKey) {
+						ChallengeType type, ItemTarget itemTarget, List<VocabEntry> synonyms, String wordKey,
+						LanguagePair pair) {
 	/** Deck id used in {@link #wordKey()} for item challenges. */
 	public static final String ITEMS_KEY = "items";
 	/** Deck id used in {@link #wordKey()} for mob challenges. */
 	public static final String MOBS_KEY = "mobs";
 
-	/** Leading consonants and the first vowel of a romaji word: "ta", "shi", "kyo", "a". */
-	private static final Pattern FIRST_SYLLABLE = Pattern.compile("[^aeiou]*[aeiou]");
-	/** Notes in parentheses: "(my) older sister (humble)". */
-	private static final Pattern NOTES = Pattern.compile("\\s*\\([^)]*\\)");
-	private static final Pattern KANA_ONLY = Pattern.compile("^[\\u3040-\\u30ffー]+$");
-
 	public Challenge {
 		synonyms = synonyms == null ? List.of() : List.copyOf(synonyms);
+		Objects.requireNonNull(pair, "pair");
+		if (!entry.has(pair.known().code(), pair.target().code())) {
+			throw new IllegalArgumentException("word " + entry.id() + " is not in both languages of " + pair);
+		}
 	}
 
 	public static Challenge vocab(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana) {
@@ -47,109 +50,113 @@ public record Challenge(VocabEntry entry, Direction direction, long deadlineTick
 
 	public static Challenge vocab(String deckId, VocabEntry entry, Direction direction, long deadlineTick,
 								  boolean showKana, List<VocabEntry> synonyms) {
+		return vocab(LanguagePair.DEFAULT, deckId, entry, direction, deadlineTick, showKana, synonyms);
+	}
+
+	public static Challenge vocab(LanguagePair pair, String deckId, VocabEntry entry, Direction direction,
+								  long deadlineTick, boolean showKana, List<VocabEntry> synonyms) {
 		return new Challenge(entry, direction, deadlineTick, showKana, ChallengeType.VOCAB, null, synonyms,
-				wordKey(deckId, entry));
+				wordKey(deckId, entry, pair), pair);
 	}
 
 	public static Challenge item(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana,
 								 ItemTarget itemTarget) {
+		return item(LanguagePair.DEFAULT, entry, direction, deadlineTick, showKana, itemTarget);
+	}
+
+	public static Challenge item(LanguagePair pair, VocabEntry entry, Direction direction, long deadlineTick,
+								 boolean showKana, ItemTarget itemTarget) {
 		return new Challenge(entry, direction, deadlineTick, showKana, ChallengeType.ITEM, itemTarget, List.of(),
-				wordKey(ITEMS_KEY, entry));
+				wordKey(ITEMS_KEY, entry, pair), pair);
 	}
 
 	/** A mob challenge; the mob itself is only needed when the challenge starts (to make it glow). */
 	public static Challenge mob(VocabEntry entry, Direction direction, long deadlineTick, boolean showKana) {
-		return new Challenge(entry, direction, deadlineTick, showKana, ChallengeType.MOB, null, List.of(),
-				wordKey(MOBS_KEY, entry));
+		return mob(LanguagePair.DEFAULT, entry, direction, deadlineTick, showKana);
 	}
 
-	/** Stats key of a word: "jlpt_n5/食べる|たべる", or "items/minecraft:bread" for an item. */
+	public static Challenge mob(LanguagePair pair, VocabEntry entry, Direction direction, long deadlineTick,
+								boolean showKana) {
+		return new Challenge(entry, direction, deadlineTick, showKana, ChallengeType.MOB, null, List.of(),
+				wordKey(MOBS_KEY, entry, pair), pair);
+	}
+
+	/** Stats key of a word learned in Japanese: "jlpt_n5/食べる|たべる", or "items/minecraft:bread". */
 	public static String wordKey(String deckId, VocabEntry entry) {
-		return deckId + "/" + entry.id();
+		return wordKey(deckId, entry, LanguagePair.DEFAULT);
+	}
+
+	/**
+	 * Stats key of a word: "&lt;deck id&gt;/&lt;word id&gt;", plus "@&lt;language&gt;" when the language learned is not
+	 * Japanese ("basic/cat@fr"), so knowing 猫 says nothing about knowing "chat". Keys of Japanese words are the
+	 * same as before languages were added, so existing stats are kept.
+	 */
+	public static String wordKey(String deckId, VocabEntry entry, LanguagePair pair) {
+		String key = deckId + "/" + entry.id();
+		return pair.target().code().equals(Languages.JAPANESE_CODE) ? key : key + "@" + pair.target().code();
+	}
+
+	/** The language the answer must be in. */
+	public Language answerLanguage() {
+		return direction == Direction.TO_TARGET ? pair.target() : pair.known();
+	}
+
+	/** The language of the prompt. */
+	public Language promptLanguage() {
+		return direction == Direction.TO_TARGET ? pair.known() : pair.target();
+	}
+
+	private Term knownTerm() {
+		return entry.terms().get(pair.known().code());
+	}
+
+	private Term targetTerm() {
+		return entry.terms().get(pair.target().code());
 	}
 
 	/** What the player is shown. */
 	public String prompt() {
-		return switch (direction) {
-			case EN_TO_JP -> entry.en().getFirst();
-			case JP_TO_EN -> entry.japaneseDisplay(showKana);
-		};
-	}
-
-	/** The reading of a word: romaji, kana and kana-only alternatives (いく, ゆく). */
-	static List<String> readingForms(VocabEntry word) {
-		List<String> forms = new ArrayList<>(word.romaji());
-		forms.add(word.kana());
-		word.alternatives().stream().filter(alt -> KANA_ONLY.matcher(alt).matches()).forEach(forms::add);
-		return forms;
-	}
-
-	/** Every Japanese spelling of a word: reading, kanji and all alternatives. */
-	static List<String> japaneseForms(VocabEntry word) {
-		List<String> forms = readingForms(word);
-		if (word.kanji() != null) {
-			forms.add(word.kanji());
-		}
-		forms.addAll(word.alternatives());
-		return forms;
+		return direction == Direction.TO_TARGET
+				? pair.known().display(knownTerm(), showKana)
+				: pair.target().display(targetTerm(), showKana);
 	}
 
 	/**
-	 * EN→JP: any Japanese spelling (taberu, たべる, タベル, 食べる) of the word or of a synonym.
-	 * JP→EN: the English meaning, or the reading in romaji or kana (食べる → "to eat", "eat" or "taberu").
-	 * Not the kanji, which would just be copying the prompt.
+	 * To the target: any accepted form of the word or of a synonym (taberu, たべる, 食べる).
+	 * From the target: any form in the player's language, or the reading of the word (食べる → "to eat",
+	 * "eat" or "taberu"). Not the written word itself, which would just be copying the prompt.
 	 */
 	public boolean isCorrect(String answer) {
-		return switch (direction) {
-			case EN_TO_JP -> {
-				List<String> forms = japaneseForms(entry);
-				synonyms.forEach(synonym -> forms.addAll(japaneseForms(synonym)));
-				yield AnswerMatcher.matchesJapanese(answer, forms);
-			}
-			case JP_TO_EN -> AnswerMatcher.matchesEnglish(answer, entry.en())
-					|| AnswerMatcher.matchesJapanese(answer, readingForms(entry));
-		};
+		Language target = pair.target();
+		if (direction == Direction.TO_TARGET) {
+			List<String> forms = new ArrayList<>(target.answerForms(targetTerm()));
+			synonyms.forEach(synonym -> synonym.term(target.code())
+					.ifPresent(term -> forms.addAll(target.answerForms(term))));
+			return target.matches(answer, forms);
+		}
+		Language known = pair.known();
+		return known.matches(answer, known.answerForms(knownTerm()))
+				|| target.matches(answer, target.readingForms(targetTerm()));
 	}
 
 	/**
-	 * A hint that helps without giving the answer away:
-	 * EN→JP the first syllable of the romaji ("taberu" → "ta____"),
-	 * JP→EN the first letter of each English word ("to eat" → "t_ e__"). Never the reading, which is itself
-	 * an accepted answer in JP→EN. If that would show the whole answer (絵 = "e"), only its length is shown.
+	 * A hint that helps without giving the answer away: the first syllable of the romaji ("ta____") or the
+	 * first letter of each word ("t_ e__"). Never the reading, which is itself an accepted answer when
+	 * translating from Japanese.
 	 */
 	public String hint() {
-		return switch (direction) {
-			case EN_TO_JP -> {
-				String romaji = entry.romaji().getFirst();
-				Matcher syllable = FIRST_SYLLABLE.matcher(romaji);
-				int shown = syllable.lookingAt() ? syllable.end() : 1;
-				yield mask(romaji, index -> index < shown);
-			}
-			case JP_TO_EN -> {
-				String meaning = NOTES.matcher(entry.en().getFirst()).replaceAll("").strip();
-				yield mask(meaning, index -> index == 0 || !Character.isLetterOrDigit(meaning.charAt(index - 1)));
-			}
-		};
+		return direction == Direction.TO_TARGET
+				? pair.target().hint(targetTerm())
+				: pair.known().hint(knownTerm());
 	}
 
-	/** Replaces hidden letters with "_"; spaces and punctuation stay. Hides everything if nothing would be hidden. */
-	private static String mask(String text, IntPredicate visible) {
-		StringBuilder hint = new StringBuilder();
-		boolean hidden = false;
-		for (int i = 0; i < text.length(); i++) {
-			char c = text.charAt(i);
-			if (Character.isLetterOrDigit(c) && !visible.test(i)) {
-				hint.append('_');
-				hidden = true;
-			} else {
-				hint.append(c);
-			}
-		}
-		return hidden ? hint.toString() : text.replaceAll("[\\p{L}\\p{N}]", "_");
-	}
-
-	/** Full answer shown after the challenge, e.g. "食べる = taberu / to eat". */
+	/** Full answer shown after the challenge: "食べる = taberu / to eat", "chat = cat". */
 	public String solution() {
-		return entry.japaneseDisplay(showKana) + " = " + entry.romaji().getFirst() + " / " + entry.en().getFirst();
+		Language target = pair.target();
+		Language known = pair.known();
+		String romanization = target.romanization(targetTerm());
+		return target.display(targetTerm(), showKana)
+				+ (romanization != null ? " = " + romanization + " / " : " = ")
+				+ known.display(knownTerm(), showKana);
 	}
 }

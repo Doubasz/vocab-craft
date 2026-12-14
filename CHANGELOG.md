@@ -14,6 +14,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
   Anki furigana (`食[た]べる`) gives both kanji and reading, HTML and sounds are removed, duplicates merged.
   Click the message to enable the new deck.
 
+### Changed
+- Updated to **Minecraft 26.4** (Fabric API 0.169.4+26.4, Loom 1.20, Gradle 9.9.4). Still Java 25.
+  The mod no longer loads on 26.3.
+- Losing a heart to a failed challenge no longer knocks you back.
+
 ## [0.2.0] - 2026-12-07
 
 Learning update: the mod now remembers what you know.

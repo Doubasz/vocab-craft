@@ -23,7 +23,7 @@ import sys
 import zipfile
 from pathlib import Path
 
-MINECRAFT_VERSION = "26.3"
+MINECRAFT_VERSION = "26.4"
 LOOM_CACHE = Path.home() / ".gradle" / "caches" / "fabric-loom"
 OUTPUT = Path(__file__).resolve().parent.parent / "run" / "config" / "vocabcraft" / "items_vanilla.json"
 

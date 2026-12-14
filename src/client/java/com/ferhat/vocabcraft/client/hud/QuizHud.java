@@ -4,7 +4,6 @@ import com.ferhat.vocabcraft.net.ChallengeCancelPayload;
 import com.ferhat.vocabcraft.net.ChallengeResultPayload;
 import com.ferhat.vocabcraft.net.ChallengeStartPayload;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -46,7 +45,7 @@ public final class QuizHud implements HudElement {
 	private static final int BAR_BACKGROUND = 0xFF3A3A3A;
 
 	@Override
-	public void extractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+	public void extractRenderState(GuiGraphicsExtractor graphics) {
 		ChallengeStartPayload challenge = ClientChallengeState.challenge();
 		if (challenge == null) {
 			return;
@@ -120,7 +119,7 @@ public final class QuizHud implements HudElement {
 
 		// Time bar
 		y += promptHeight + 6;
-		float partial = !resolved ? deltaTracker.getGameTimeDeltaPartialTick(false) : 0;
+		float partial = !resolved ? minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false) : 0;
 		float fraction = Math.clamp((remaining - partial) / Math.max(1, challenge.timeLimitTicks()), 0F, 1F);
 		graphics.fill(x, y, right, y + BAR_HEIGHT, BAR_BACKGROUND);
 		graphics.fill(x, y, x + Math.round(contentWidth * fraction), y + BAR_HEIGHT, accent);

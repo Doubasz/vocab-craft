@@ -7,7 +7,7 @@ quiz. Answer in time, or pay for it.
 - **Item challenge**: name an item from your inventory in Japanese. Fail and you **lose the item**.
 - **Mob challenge**: name a mob near you; it glows so you know which one. Fail and you **lose a heart**.
 
-Both work in both directions: *"Say it in Japanese: water"* → `mizu` / `みず` / `水`, or
+All three work in both directions: *"Say it in Japanese: water"* → `mizu` / `みず` / `水`, or
 *"Say it in English: 水"* → `water`. After every challenge the full answer is shown
 (`水 = mizu / water`), so even a miss teaches you something.
 
@@ -17,6 +17,7 @@ It's built to make you actually learn:
 - **Hints** when you're stuck, at half time or by typing `?`.
 - **Streak rewards**: regeneration and golden hearts for right answers in a row.
 - **Stats** per world: accuracy, streaks, your most missed words.
+- **Your own words**: import your Anki decks or any CSV and get quizzed on them.
 
 | | |
 |---|---|
@@ -36,6 +37,7 @@ It's built to make you actually learn:
 they get the quiz panel. Players without it still get the questions, hints and results in chat.
 
 **Updating:** replace the old jar. Your settings are kept and new settings are added with their defaults.
+Version 0.3.0 and later need Minecraft 26.4; on 26.3, stay on 0.2.0.
 
 ## How to play
 
@@ -55,7 +57,7 @@ running while you think, so find a safe spot.
 |---|---|
 | Correct | Green panel, the answer is shown |
 | Wrong or too slow | Red panel, the answer is shown, and you pay the penalty |
-| Vocab or mob challenge failed | You lose one heart. Armor and Protection don't help. |
+| Vocab or mob challenge failed | You lose one heart. Armor and Protection don't help, and it doesn't knock you back. |
 | Item challenge failed | You lose the item, even if you moved it to another slot. Dropped it or put it in a chest? You lose a heart instead. |
 
 - A mob challenge only happens when a mob is within 16 blocks and in sight. The mob **glows** during the

@@ -33,7 +33,7 @@ public final class QuizSounds {
 
 	/** A streak milestone: replaces the normal correct sound. */
 	public static void streak(ServerPlayer player) {
-		play(player, BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE), 0.6F, 1.0F);
+		play(player, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, 0.6F, 1.0F);
 	}
 
 	public static void wrong(ServerPlayer player, boolean itemLost) {

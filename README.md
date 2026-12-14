@@ -20,16 +20,16 @@ It's built to make you actually learn:
 
 | | |
 |---|---|
-| Minecraft | 26.3 (Java Edition) |
+| Minecraft | 26.4 (Java Edition) |
 | Loader | [Fabric](https://fabricmc.net/) 0.20.1 or newer + [Fabric API](https://modrinth.com/mod/fabric-api) |
 | License | [MIT](LICENSE) |
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.3.
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 26.4.
 2. Put these two jars in your `.minecraft/mods` folder:
    - `vocab-craft-<version>.jar`
-   - [Fabric API](https://modrinth.com/mod/fabric-api) for 26.3
+   - [Fabric API](https://modrinth.com/mod/fabric-api) for 26.4
 3. Start the game with the Fabric profile.
 
 **Multiplayer:** the mod must be on the **server**, which runs the quiz. Players should install it too, so

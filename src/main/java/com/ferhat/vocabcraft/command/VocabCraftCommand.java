@@ -14,9 +14,10 @@ import com.ferhat.vocabcraft.vocab.ItemNames;
 import com.ferhat.vocabcraft.vocab.VocabData;
 import com.ferhat.vocabcraft.vocab.VocabRepository;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -29,6 +30,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionCheck;
+import net.minecraft.commands.CommandPermissionLevels;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -78,6 +81,9 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * Changes are saved to config/vocabcraft/config.json immediately.
  */
 public final class VocabCraftCommand {
+	/** Operator commands: gamemaster level (2), like /give. */
+	private static final PermissionCheck OP = CommandPermissionLevels.LEVEL_GAMEMASTERS;
+
 	private VocabCraftCommand() {
 	}
 
@@ -88,7 +94,7 @@ public final class VocabCraftCommand {
 				.then(Commands.literal("stats")
 						.executes(ctx -> stats(ctx, manager, ctx.getSource().getPlayerOrException()))
 						.then(Commands.argument("player", EntityArgument.player())
-								.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+								.requires(Commands.hasPermission(OP))
 								.executes(ctx -> stats(ctx, manager, EntityArgument.getPlayer(ctx, "player")))))
 				.then(op("trigger").executes(ctx -> trigger(ctx, manager, null)))
 				.then(op("item").executes(ctx -> trigger(ctx, manager, ChallengeType.ITEM)))
@@ -100,61 +106,62 @@ public final class VocabCraftCommand {
 								.executes(ctx -> skip(ctx, manager, EntityArgument.getPlayers(ctx, "players")))))
 				.then(op("reload").executes(ctx -> reload(ctx, manager, config, data)))
 				.then(op("import")
-						.then(Commands.argument("file", StringArgumentType.string())
-								.suggests((ctx, builder) -> {
+						.then(Commands.argument("file", StringArgument.string())
+								// 26.4 only accepts Minecraft's suggestion types; this one runs on the server
+								.suggests(((ServerOnlyCustomSuggestion) (server, ctx, builder) -> {
 									// Quoted when needed, so names with spaces work
 									for (String name : data.importableFiles()) {
 										builder.suggest(name.matches("[A-Za-z0-9_.+-]+") ? name : "\"" + name + "\"");
 									}
 									return builder.buildFuture();
-								})
+								}).toBrigadier())
 								.executes(ctx -> importAnki(ctx, config, data,
-										StringArgumentType.getString(ctx, "file"), null))
-								.then(Commands.argument("columns", StringArgumentType.greedyString())
+										StringArgument.getString(ctx, "file"), null))
+								.then(Commands.argument("columns", StringArgument.greedyString())
 										.executes(ctx -> importAnki(ctx, config, data,
-												StringArgumentType.getString(ctx, "file"),
-												StringArgumentType.getString(ctx, "columns"))))))
+												StringArgument.getString(ctx, "file"),
+												StringArgument.getString(ctx, "columns"))))))
 				.then(op("decks").executes(ctx -> listDecks(ctx, config, data.vocab())))
 				.then(op("config")
 						.executes(ctx -> show(ctx, config))
 						.then(Commands.literal("interval")
-								.then(Commands.argument("seconds", IntegerArgumentType.integer(MIN_INTERVAL_LIMIT, MAX_INTERVAL_LIMIT))
+								.then(Commands.argument("seconds", IntegerArgument.integer(MIN_INTERVAL_LIMIT, MAX_INTERVAL_LIMIT))
 										.executes(ctx -> {
-											int seconds = IntegerArgumentType.getInteger(ctx, "seconds");
+											int seconds = IntegerArgument.getInteger(ctx, "seconds");
 											return setInterval(ctx, manager, config, seconds, seconds);
 										})
-										.then(Commands.argument("max", IntegerArgumentType.integer(MIN_INTERVAL_LIMIT, MAX_INTERVAL_LIMIT))
+										.then(Commands.argument("max", IntegerArgument.integer(MIN_INTERVAL_LIMIT, MAX_INTERVAL_LIMIT))
 												.executes(ctx -> setInterval(ctx, manager, config,
-														IntegerArgumentType.getInteger(ctx, "seconds"),
-														IntegerArgumentType.getInteger(ctx, "max"))))))
+														IntegerArgument.getInteger(ctx, "seconds"),
+														IntegerArgument.getInteger(ctx, "max"))))))
 						.then(Commands.literal("timeLimit")
-								.then(Commands.argument("seconds", IntegerArgumentType.integer(MIN_TIME_LIMIT, MAX_TIME_LIMIT))
+								.then(Commands.argument("seconds", IntegerArgument.integer(MIN_TIME_LIMIT, MAX_TIME_LIMIT))
 										.executes(ctx -> {
-											config.timeLimitSeconds = IntegerArgumentType.getInteger(ctx, "seconds");
+											config.timeLimitSeconds = IntegerArgument.getInteger(ctx, "seconds");
 											return saved(ctx, config, "Time limit set to " + config.timeLimitSeconds + "s");
 										})))
 						.then(Commands.literal("showKana")
-								.then(Commands.argument("enabled", BoolArgumentType.bool())
+								.then(Commands.argument("enabled", BooleanArgument.bool())
 										.executes(ctx -> {
-											config.showKanaHint = BoolArgumentType.getBool(ctx, "enabled");
+											config.showKanaHint = BooleanArgument.getBool(ctx, "enabled");
 											return saved(ctx, config, "Kana hint " + (config.showKanaHint ? "on" : "off"));
 										})))
 						.then(Commands.literal("sounds")
-								.then(Commands.argument("enabled", BoolArgumentType.bool())
+								.then(Commands.argument("enabled", BooleanArgument.bool())
 										.executes(ctx -> {
-											config.playSounds = BoolArgumentType.getBool(ctx, "enabled");
+											config.playSounds = BooleanArgument.getBool(ctx, "enabled");
 											return saved(ctx, config, "Sounds " + (config.playSounds ? "on" : "off"));
 										})))
 						.then(Commands.literal("spacedRepetition")
-								.then(Commands.argument("enabled", BoolArgumentType.bool())
+								.then(Commands.argument("enabled", BooleanArgument.bool())
 										.executes(ctx -> {
-											config.spacedRepetition = BoolArgumentType.getBool(ctx, "enabled");
+											config.spacedRepetition = BooleanArgument.getBool(ctx, "enabled");
 											return saved(ctx, config, "Spaced repetition " + (config.spacedRepetition ? "on" : "off"));
 										})))
 						.then(Commands.literal("reviewPercent")
-								.then(Commands.argument("percent", IntegerArgumentType.integer(0, 100))
+								.then(Commands.argument("percent", IntegerArgument.integer(0, 100))
 										.executes(ctx -> {
-											config.reviewPercent = IntegerArgumentType.getInteger(ctx, "percent");
+											config.reviewPercent = IntegerArgument.getInteger(ctx, "percent");
 											return saved(ctx, config, config.reviewPercent + "% of challenges review words you've seen");
 										})))
 						.then(Commands.literal("hints")
@@ -162,30 +169,30 @@ public final class VocabCraftCommand {
 								.then(hints("ask", HintMode.ASK, config))
 								.then(hints("off", HintMode.OFF, config)))
 						.then(Commands.literal("streakRewards")
-								.then(Commands.argument("enabled", BoolArgumentType.bool())
+								.then(Commands.argument("enabled", BooleanArgument.bool())
 										.executes(ctx -> {
-											config.streakRewards = BoolArgumentType.getBool(ctx, "enabled");
+											config.streakRewards = BooleanArgument.getBool(ctx, "enabled");
 											return saved(ctx, config, "Streak rewards " + (config.streakRewards ? "on" : "off"));
 										}))
 								.then(Commands.literal("every")
-										.then(Commands.argument("answers", IntegerArgumentType.integer(
+										.then(Commands.argument("answers", IntegerArgument.integer(
 														VocabCraftConfig.MIN_STREAK_REWARD_EVERY, VocabCraftConfig.MAX_STREAK_REWARD_EVERY))
 												.executes(ctx -> {
-													config.streakRewardEvery = IntegerArgumentType.getInteger(ctx, "answers");
+													config.streakRewardEvery = IntegerArgument.getInteger(ctx, "answers");
 													return saved(ctx, config, "A streak reward every "
 															+ config.streakRewardEvery + " right answers in a row");
 												}))))
 						.then(Commands.literal("weights")
-								.then(Commands.argument("item", IntegerArgumentType.integer(0, MAX_WEIGHT))
-										.then(Commands.argument("vocab", IntegerArgumentType.integer(0, MAX_WEIGHT))
+								.then(Commands.argument("item", IntegerArgument.integer(0, MAX_WEIGHT))
+										.then(Commands.argument("vocab", IntegerArgument.integer(0, MAX_WEIGHT))
 												.executes(ctx -> setWeights(ctx, config,
-														IntegerArgumentType.getInteger(ctx, "item"),
-														IntegerArgumentType.getInteger(ctx, "vocab"), config.mobChallengeWeight))
-												.then(Commands.argument("mob", IntegerArgumentType.integer(0, MAX_WEIGHT))
+														IntegerArgument.getInteger(ctx, "item"),
+														IntegerArgument.getInteger(ctx, "vocab"), config.mobChallengeWeight))
+												.then(Commands.argument("mob", IntegerArgument.integer(0, MAX_WEIGHT))
 														.executes(ctx -> setWeights(ctx, config,
-																IntegerArgumentType.getInteger(ctx, "item"),
-																IntegerArgumentType.getInteger(ctx, "vocab"),
-																IntegerArgumentType.getInteger(ctx, "mob")))))))
+																IntegerArgument.getInteger(ctx, "item"),
+																IntegerArgument.getInteger(ctx, "vocab"),
+																IntegerArgument.getInteger(ctx, "mob")))))))
 						.then(Commands.literal("itemPenalty")
 								.then(itemPenalty("one", ItemPenaltyMode.ONE, config))
 								.then(itemPenalty("stack", ItemPenaltyMode.STACK, config))
@@ -194,16 +201,16 @@ public final class VocabCraftCommand {
 								.then(itemNames("all", ItemNames.ALL, config, data))
 								.then(itemNames("curated", ItemNames.CURATED, config, null)))
 						.then(Commands.literal("levels")
-								.then(Commands.argument("levels", StringArgumentType.greedyString())
-										.executes(ctx -> setLevels(ctx, config, data.vocab(), StringArgumentType.getString(ctx, "levels")))))
+								.then(Commands.argument("levels", StringArgument.greedyString())
+										.executes(ctx -> setLevels(ctx, config, data.vocab(), StringArgument.getString(ctx, "levels")))))
 						.then(Commands.literal("decks")
-								.then(Commands.argument("decks", StringArgumentType.greedyString())
-										.executes(ctx -> setDecks(ctx, config, data.vocab(), StringArgumentType.getString(ctx, "decks")))))));
+								.then(Commands.argument("decks", StringArgument.greedyString())
+										.executes(ctx -> setDecks(ctx, config, data.vocab(), StringArgument.getString(ctx, "decks")))))));
 	}
 
 	/** A subcommand only operators can use. */
 	private static LiteralArgumentBuilder<CommandSourceStack> op(String name) {
-		return Commands.literal(name).requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+		return Commands.literal(name).requires(Commands.hasPermission(OP));
 	}
 
 	private static int stats(CommandContext<CommandSourceStack> ctx, ChallengeManager manager, ServerPlayer player) {

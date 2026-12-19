@@ -155,6 +155,10 @@ friend learns Japanese from English:
 Your choice is saved with your stats in that world. If the server's word lists have nothing for your pair
 (only JLPT decks enabled and you learn French), you get the `words_1` list automatically.
 
+The mod talks to you **in the language you speak**: the quiz panel (*DIS-LE EN ESPAGNOL*), the chat
+messages (*✓ Bravo !*), hints, `/vocabcraft language` and `/vocabcraft stats`. This works even without the
+mod on your side, since the server translates. Operator commands stay in English.
+
 Operator commands:
 
 | Command | What it does |

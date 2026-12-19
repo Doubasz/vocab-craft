@@ -5,6 +5,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- **The mod speaks your language**: the quiz panel, chat messages, hints, streak rewards,
+  `/vocabcraft language` and `/vocabcraft stats` are in English, French, Spanish, German or Japanese,
+  following the language the player speaks (`/vocabcraft language <known> …`). Translated on the server, so
+  players without the mod get it too. Operator commands stay in English.
 - **Each player chooses their languages**: `/vocabcraft language <known> <target>` (no operator needed),
   `/vocabcraft language` to see them, `/vocabcraft language reset` to use the server's again. Saved with the
   player's stats. `/vocabcraft config language` is now the default for players who haven't chosen. A player

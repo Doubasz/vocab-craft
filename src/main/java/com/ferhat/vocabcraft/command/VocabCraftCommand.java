@@ -11,6 +11,7 @@ import com.ferhat.vocabcraft.challenge.MobChallengeFactory;
 import com.ferhat.vocabcraft.config.VocabCraftConfig;
 import com.ferhat.vocabcraft.penalty.ItemPenaltyMode;
 import com.ferhat.vocabcraft.stats.PlayerStats;
+import com.ferhat.vocabcraft.text.Messages;
 import com.ferhat.vocabcraft.vocab.AnkiImporter;
 import com.ferhat.vocabcraft.vocab.Deck;
 import com.ferhat.vocabcraft.vocab.ItemNames;
@@ -102,10 +103,10 @@ public final class VocabCraftCommand {
 		dispatcher.register(Commands.literal("vocabcraft")
 				// Everyone can see their own stats; everything else is for operators.
 				.then(Commands.literal("stats")
-						.executes(ctx -> stats(ctx, manager, ctx.getSource().getPlayerOrException()))
+						.executes(ctx -> stats(ctx, manager, config, ctx.getSource().getPlayerOrException()))
 						.then(Commands.argument("player", EntityArgument.player())
 								.requires(Commands.hasPermission(OP))
-								.executes(ctx -> stats(ctx, manager, EntityArgument.getPlayer(ctx, "player")))))
+								.executes(ctx -> stats(ctx, manager, config, EntityArgument.getPlayer(ctx, "player")))))
 				// Everyone picks their own languages
 				.then(languageChoice(Commands.literal("language")
 								.executes(ctx -> showPlayerLanguage(ctx, manager, config, data))
@@ -232,31 +233,33 @@ public final class VocabCraftCommand {
 		return Commands.literal(name).requires(Commands.hasPermission(OP));
 	}
 
-	private static int stats(CommandContext<CommandSourceStack> ctx, ChallengeManager manager, ServerPlayer player) {
+	/** {@code /vocabcraft stats [player]}, in the language of whoever asks (English from the console). */
+	private static int stats(CommandContext<CommandSourceStack> ctx, ChallengeManager manager, VocabCraftConfig config,
+							 ServerPlayer player) {
 		PlayerStats stats = manager.stats().get(player.getUUID());
-		MutableComponent message = Component.literal("Vocab Craft stats: " + player.getName().getString())
+		ServerPlayer viewer = ctx.getSource().getPlayer();
+		String ui = viewer == null ? Languages.ENGLISH_CODE
+				: manager.stats().get(viewer.getUUID()).languagePair(config.languagePair()).known().code();
+		MutableComponent message = Component.literal(Messages.get(ui, "vocabcraft.stats.title", player.getName().getString()))
 				.withStyle(ChatFormatting.AQUA);
 		if (stats.answered() == 0 && stats.skipped == 0) {
-			message.append(Component.literal("\n  No challenges yet in this world.").withStyle(ChatFormatting.GRAY));
+			message.append(Component.literal("\n  " + Messages.get(ui, "vocabcraft.stats.none")).withStyle(ChatFormatting.GRAY));
 			ctx.getSource().sendSuccess(() -> message, false);
 			return 1;
 		}
-		message.append(line("Answered", stats.answered() + "  (" + stats.correct + " correct, "
-				+ stats.accuracyPercent() + "%)"));
-		message.append(line("Wrong", stats.wrong + "  ·  Too slow: " + stats.timeouts + "  ·  Skipped: " + stats.skipped
-				+ "  ·  Hints: " + stats.hintsUsed));
-		message.append(line("Streak", stats.streak + "  (best " + stats.bestStreak + ")"));
-		message.append(line("Lost", stats.heartsLost + " ❤  ·  " + stats.itemsLost + " items"));
+		message.append(line(ui, "answered", stats.answered(), stats.correct, stats.accuracyPercent()));
+		message.append(line(ui, "wrong", stats.wrong, stats.timeouts, stats.skipped, stats.hintsUsed));
+		message.append(line(ui, "streak", stats.streak, stats.bestStreak));
+		message.append(line(ui, "lost", stats.heartsLost, stats.itemsLost));
 		int[] boxes = stats.boxCounts();
 		int seen = Arrays.stream(boxes).sum();
-		message.append(line("Words", seen + " seen  ·  " + boxes[0] + " to relearn  ·  "
-				+ (boxes[1] + boxes[2] + boxes[3]) + " learning  ·  " + boxes[4] + " mastered"));
+		message.append(line(ui, "words", seen, boxes[0], boxes[1] + boxes[2] + boxes[3], boxes[4]));
 		List<PlayerStats.Missed> missed = stats.mostMissed(5);
 		if (!missed.isEmpty()) {
-			message.append(Component.literal("\n  Most missed:").withStyle(ChatFormatting.YELLOW));
+			message.append(Component.literal("\n  " + Messages.get(ui, "vocabcraft.stats.most_missed")).withStyle(ChatFormatting.YELLOW));
 			for (PlayerStats.Missed word : missed) {
 				message.append(Component.literal("\n    " + word.label()).withStyle(ChatFormatting.WHITE))
-						.append(Component.literal("  " + word.wrong() + "/" + word.asked() + " missed")
+						.append(Component.literal("  " + Messages.get(ui, "vocabcraft.stats.missed", word.wrong(), word.asked()))
 								.withStyle(ChatFormatting.RED));
 			}
 		}
@@ -264,9 +267,11 @@ public final class VocabCraftCommand {
 		return 1;
 	}
 
-	private static MutableComponent line(String label, String value) {
-		return Component.literal("\n  " + label + ": ").withStyle(ChatFormatting.GRAY)
-				.append(Component.literal(value).withStyle(ChatFormatting.WHITE));
+	/** "  Answered: 12  (10 correct, 83%)": label {@code vocabcraft.stats.<name>}, value {@code <name>_value}. */
+	private static MutableComponent line(String ui, String name, Object... values) {
+		return Component.literal("\n  " + Messages.get(ui, "vocabcraft.stats." + name) + ": ").withStyle(ChatFormatting.GRAY)
+				.append(Component.literal(Messages.get(ui, "vocabcraft.stats." + name + "_value", values))
+						.withStyle(ChatFormatting.WHITE));
 	}
 
 	/** "n5 n4", "N5,N4" or "5 4" → [jlpt_n5, jlpt_n4]. */
@@ -337,24 +342,31 @@ public final class VocabCraftCommand {
 		return root;
 	}
 
-	/** {@code /vocabcraft language}: the player's languages and where they come from. */
+	/** {@code /vocabcraft language}: the player's languages and where they come from, in the language they speak. */
 	private static int showPlayerLanguage(CommandContext<CommandSourceStack> ctx, ChallengeManager manager,
 										  VocabCraftConfig config, VocabData data) throws CommandSyntaxException {
 		ServerPlayer player = ctx.getSource().getPlayerOrException();
 		PlayerStats stats = manager.stats().get(player.getUUID());
 		LanguagePair pair = stats.languagePair(config.languagePair());
+		String ui = pair.known().code();
 		boolean own = stats.languagePair(null) != null;
-		String origin = own ? "your choice" : "the server's default";
-		ctx.getSource().sendSuccess(() -> Component.literal("You are " + describe(pair) + " (" + origin + ", "
-				+ wordsFor(data, config, pair) + ").").withStyle(ChatFormatting.GOLD)
-				.append(Component.literal("\nChange it: /vocabcraft language <your language> <language to learn>, codes: "
-						+ String.join(" ", Languages.JAPANESE_CODE, Languages.ENGLISH_CODE, Languages.FRENCH_CODE, Languages.SPANISH_CODE, Languages.GERMAN_CODE)
-						+ (own ? ". Back to the server's: /vocabcraft language reset" : ""))
-						.withStyle(ChatFormatting.GRAY)), false);
+		String origin = Messages.get(ui, own ? "vocabcraft.lang_cmd.own" : "vocabcraft.lang_cmd.default");
+		String codes = String.join(" ", Languages.JAPANESE_CODE, Languages.ENGLISH_CODE, Languages.FRENCH_CODE,
+				Languages.SPANISH_CODE, Languages.GERMAN_CODE);
+		MutableComponent message = Component.literal(Messages.get(ui, "vocabcraft.lang_cmd.status", describe(ui, pair), origin,
+						wordsFor(ui, data, config, pair))).withStyle(ChatFormatting.GOLD)
+				.append(Component.literal("\n" + Messages.get(ui, "vocabcraft.lang_cmd.change", codes)).withStyle(ChatFormatting.GRAY));
+		if (own) {
+			message.append(Component.literal("\n" + Messages.get(ui, "vocabcraft.lang_cmd.reset_hint")).withStyle(ChatFormatting.GRAY));
+		}
+		ctx.getSource().sendSuccess(() -> message, false);
 		return 1;
 	}
 
-	/** {@code /vocabcraft language <known> <target>} or {@code reset} ({@code pair} null): only for this player. */
+	/**
+	 * {@code /vocabcraft language <known> <target>} or {@code reset} ({@code pair} null): only for this player.
+	 * The reply is already in the new language they speak.
+	 */
 	private static int setPlayerLanguage(CommandContext<CommandSourceStack> ctx, ChallengeManager manager,
 										 VocabCraftConfig config, VocabData data, LanguagePair pair) throws CommandSyntaxException {
 		ServerPlayer player = ctx.getSource().getPlayerOrException();
@@ -362,22 +374,29 @@ public final class VocabCraftCommand {
 		stats.setLanguagePair(pair);
 		manager.stats().save(player.getUUID());
 		LanguagePair effective = stats.languagePair(config.languagePair());
-		String what = pair == null ? "Back to the server's languages: " : "";
-		ctx.getSource().sendSuccess(() -> Component.literal(what + "You are now " + describe(effective) + " ("
-				+ wordsFor(data, config, effective) + "). It starts with your next challenge.")
-				.withStyle(ChatFormatting.GREEN), false);
+		String ui = effective.known().code();
+		String key = pair == null ? "vocabcraft.lang_cmd.reset" : "vocabcraft.lang_cmd.set";
+		ctx.getSource().sendSuccess(() -> Component.literal(Messages.get(ui, key, describe(ui, effective),
+				wordsFor(ui, data, config, effective))).withStyle(ChatFormatting.GREEN), false);
 		if (data.vocab().wordCount(data.vocab().decksFor(config.enabledDecks, effective), effective) == 0) {
-			ctx.getSource().sendFailure(Component.literal("No word list has words in both " + effective.known().name()
-					+ " and " + effective.target().name() + " yet: you'll only get item and mob challenges."));
+			ctx.getSource().sendFailure(Component.literal(Messages.get(ui, "vocabcraft.lang_cmd.no_words",
+					Messages.languageName(ui, effective.known().code()), Messages.languageName(ui, effective.target().code()))));
 		}
 		return 1;
 	}
 
+	/** "you speak English and learn Japanese", in {@code ui}. */
+	private static String describe(String ui, LanguagePair pair) {
+		return Messages.get(ui, "vocabcraft.lang_cmd.pair", Messages.languageName(ui, pair.known().code()),
+				Messages.languageName(ui, pair.target().code()));
+	}
+
 	/** "454 words" or "454 words from words_1" when the server's decks have none for the pair. */
-	private static String wordsFor(VocabData data, VocabCraftConfig config, LanguagePair pair) {
+	private static String wordsFor(String ui, VocabData data, VocabCraftConfig config, LanguagePair pair) {
 		List<String> decks = data.vocab().decksFor(config.enabledDecks, pair);
-		String words = data.vocab().wordCount(decks, pair) + " words";
-		return decks.equals(config.enabledDecks) ? words : words + " from " + String.join(", ", decks);
+		int words = data.vocab().wordCount(decks, pair);
+		return decks.equals(config.enabledDecks) ? Messages.get(ui, "vocabcraft.lang_cmd.words", words)
+				: Messages.get(ui, "vocabcraft.lang_cmd.words_from", words, String.join(", ", decks));
 	}
 
 	private static int setLanguage(CommandContext<CommandSourceStack> ctx, VocabCraftConfig config, VocabData data,

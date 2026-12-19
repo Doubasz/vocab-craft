@@ -371,7 +371,8 @@ languages, HSK 1–6 for Chinese, TOPIK for Korean). Check every source's licens
 2. ✅ Bundled multilingual lists `words_1..5` (3,187 words, en/fr/es/de/ja) from Wiktionary translation tables via kaikki.org (CC BY-SA 4.0), built by `tools/build_wiktionary_decks.py`. Japanese side checked against the JLPT decks (same reading, English meaning listed), which also gives the level.
    - ✅ Item and mob names in fr/es/de, hand-written in items_curated.json / mobs_curated.json.
    - ✅ Per-player choice: `/vocabcraft language <known> <target> | reset` for everyone, stored in `PlayerStats` (`knownLanguage`/`targetLanguage`), server pair as default, `words_1` fallback when the enabled decks have nothing for the pair.
-   - Next: translated UI.
+   - ✅ Translated UI: `text/Messages` reads the mod's lang files on server and client; texts follow the player's known language (chat, quiz panel, hints, rewards, `/vocabcraft language`, `/vocabcraft stats`). Operator commands stay English.
+   - Phase 8 done → release 1.0.0.
 2. Add **one Latin-script language** (Spanish or French) first: cheapest way to prove the abstraction (no new script, only accent and article rules).
 3. Add **Korean**, then **Chinese**: new scripts and romanizations, with their own converter and unit tests.
 4. Per-player language choice and translated UI.

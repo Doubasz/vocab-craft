@@ -30,6 +30,8 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - `/vocabcraft decks` shows the languages of each deck.
 
 ### Changed
+- New logo: an open book with speech bubbles in the five languages (あ, A, É, Ñ, Ü), drawn by
+  `tools/draw_icon.py`. The mod description now presents it as a mod for learning any of the five languages.
 - The death message no longer mentions Japanese: "<player> forgot their words". Translated into French,
   Spanish and German.
 - A word in a custom deck needs at least two languages (before: `kana` and `en`).

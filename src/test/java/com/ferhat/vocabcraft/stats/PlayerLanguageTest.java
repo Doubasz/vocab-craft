@@ -61,7 +61,7 @@ class PlayerLanguageTest {
 		assertEquals(jlptOnly, vocab.decksFor(jlptOnly, SERVER));
 		LanguagePair french = LanguagePair.of("en", "fr");
 		assertEquals(0, vocab.wordCount(jlptOnly, french));
-		assertEquals(List.of(VocabRepository.MULTILINGUAL_STARTER_DECK), vocab.decksFor(jlptOnly, french));
+		assertEquals(VocabRepository.MULTILINGUAL_DECKS, vocab.decksFor(jlptOnly, french));
 		assertTrue(vocab.wordCount(vocab.decksFor(jlptOnly, french), french) > 400);
 	}
 }

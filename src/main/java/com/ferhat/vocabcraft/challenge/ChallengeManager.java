@@ -342,7 +342,7 @@ public final class ChallengeManager {
 					Challenge.item(pair, pick.entry(), direction, deadline, kana, pick.target()), pick.stack(), null));
 			case MOB -> mobFactory.pick(player, playerStats, pair).map(pick -> new Built(
 					Challenge.mob(pair, pick.entry(), direction, deadline, kana), pick.icon(), pick.mob()));
-			case VOCAB -> data.vocab().randomWord(decks, random, wordChooser(playerStats, pair), pair)
+			case VOCAB -> pickWord(decks, playerStats, pair, random)
 					.map(word -> {
 						VocabEntry entry = word.entry();
 						List<VocabEntry> synonyms = direction == Direction.TO_TARGET
@@ -354,13 +354,23 @@ public final class ChallengeManager {
 		};
 	}
 
-	/** Spaced repetition inside the picked deck, or a plain random word when it is turned off. */
-	private VocabRepository.WordChooser wordChooser(PlayerStats playerStats, LanguagePair pair) {
+	/**
+	 * The next word for the player: with spaced repetition, incremental (easiest decks and most common words
+	 * first, no new word while too many are being learned, see {@link SpacedRepetition#pickProgressive});
+	 * without it, any word of the decks.
+	 */
+	private Optional<DeckWord> pickWord(List<String> decks, PlayerStats playerStats, LanguagePair pair,
+										 ThreadLocalRandom random) {
+		List<SpacedRepetition.Level<DeckWord>> levels = data.vocab().progression(decks, pair).stream()
+				.map(deck -> new SpacedRepetition.Level<>(
+						deck.words().stream().map(entry -> new DeckWord(deck.id(), entry)).toList(), deck.ordered()))
+				.toList();
 		if (!config.spacedRepetition) {
-			return (deck, random) -> Optional.of(deck.words().get(random.nextInt(deck.words().size())));
+			List<DeckWord> all = levels.stream().flatMap(level -> level.words().stream()).toList();
+			return all.isEmpty() ? Optional.empty() : Optional.of(all.get(random.nextInt(all.size())));
 		}
-		return (deck, random) -> SpacedRepetition.pick(deck.words(), entry -> Challenge.wordKey(deck.id(), entry, pair),
-				playerStats.words, config.reviewPercent, playerStats.lastWord, random);
+		return SpacedRepetition.pickProgressive(levels, word -> Challenge.wordKey(word.deckId(), word.entry(), pair),
+				playerStats.words, config.reviewPercent, config.newWordLimit, playerStats.lastWord, random);
 	}
 
 	private ChallengeType randomType(ThreadLocalRandom random) {

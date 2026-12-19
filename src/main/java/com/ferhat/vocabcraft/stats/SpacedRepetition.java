@@ -69,6 +69,60 @@ public final class SpacedRepetition {
 		return weighted(seen, word -> weight(stats.get(keyOf.apply(word))), random);
 	}
 
+	/** How many of the next unseen words of an ordered level a new word is drawn from (a little variety). */
+	public static final int NEW_WORD_WINDOW = 5;
+	/** Highest box of a word still being learned, for the new-word limit. */
+	public static final int LEARNING_BOX = 2;
+
+	/**
+	 * A group of words introduced together, e.g. one deck.
+	 *
+	 * @param ordered the words go from easiest to hardest: new words are taken in that order
+	 */
+	public record Level<T>(List<T> words, boolean ordered) {
+	}
+
+	/**
+	 * Incremental difficulty: like {@link #pick}, but new words come from the first level that still has unseen
+	 * words (the next few in order for an ordered level), and no new word comes while the player is still learning
+	 * {@code newWordLimit} or more words (box 1 or 2): those are reviewed first.
+	 */
+	public static <T> Optional<T> pickProgressive(List<Level<T>> levels, Function<T, String> keyOf,
+												  Map<String, PlayerStats.WordStats> stats, int reviewPercent,
+												  int newWordLimit, String exclude, RandomGenerator random) {
+		int total = levels.stream().mapToInt(level -> level.words().size()).sum();
+		List<T> seen = new ArrayList<>();
+		List<T> next = List.of();
+		int learning = 0;
+		for (Level<T> level : levels) {
+			List<T> unseen = new ArrayList<>();
+			for (T word : level.words()) {
+				String key = keyOf.apply(word);
+				if (total > 1 && key.equals(exclude)) {
+					continue;
+				}
+				PlayerStats.WordStats wordStats = stats.get(key);
+				if (wordStats != null && wordStats.asked() > 0) {
+					seen.add(word);
+					if (effectiveBox(wordStats) <= LEARNING_BOX) {
+						learning++;
+					}
+				} else if (next.isEmpty()) {
+					unseen.add(word);
+				}
+			}
+			if (next.isEmpty() && !unseen.isEmpty()) {
+				next = level.ordered() ? unseen.subList(0, Math.min(NEW_WORD_WINDOW, unseen.size())) : unseen;
+			}
+		}
+		boolean canAddWord = !next.isEmpty() && learning < newWordLimit;
+		boolean review = !seen.isEmpty() && (!canAddWord || random.nextInt(100) < reviewPercent);
+		if (review) {
+			return weighted(seen, word -> weight(stats.get(keyOf.apply(word))), random);
+		}
+		return next.isEmpty() ? Optional.empty() : Optional.of(next.get(random.nextInt(next.size())));
+	}
+
 	/** Picks one item with probability proportional to its weight. */
 	public static <T> Optional<T> weighted(List<T> items, Function<T, Double> weightOf, RandomGenerator random) {
 		if (items.isEmpty()) {

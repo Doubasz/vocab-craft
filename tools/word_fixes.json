@@ -1,0 +1,7 @@
+{
+  "_comment": "Forms that replace Wiktionary's translations: correct but not what people say. Word id → language → forms, main first.",
+  "laundry|noun": {"fr": ["lessive", "linge", "laverie"], "es": ["ropa sucia", "colada", "lavandería"], "de": ["Wäsche", "Waschsalon"]},
+  "highway|noun": {"fr": ["autoroute", "grand chemin"], "de": ["Autobahn", "Hauptstraße"]},
+  "map|noun": {"de": ["Karte", "Landkarte", "Plan"]},
+  "information|noun": {"fr": ["informations", "information", "renseignement"]}
+}

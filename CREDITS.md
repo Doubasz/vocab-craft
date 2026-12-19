@@ -26,7 +26,13 @@ Wiktionary text is licensed under the
 (and the GFDL). **These five deck files are therefore licensed under CC BY-SA 4.0**, not under the mod's MIT
 license: you may share and adapt them, with credit to Wiktionary's contributors, under the same license.
 Changes from the source: one sense and up to three forms per language were selected automatically, words were
-matched with the JLPT decks above (which also give the kana readings and the levels) and articles were removed.
+matched with the JLPT decks above (which also give the kana readings), articles were removed, and a few
+translations were replaced by hand (`tools/word_fixes.json`).
+
+Levels and order come from word frequencies by [wordfreq](https://github.com/rspeer/wordfreq) (Robyn Speer,
+data licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)): words too rare in one of
+the languages were left out, the most common translation is preferred when Wiktionary's first one is uncommon,
+and each deck lists its words from most to least common.
 
 ## Item names
 

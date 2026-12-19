@@ -22,17 +22,36 @@ class MultilingualDecksTest {
 			Deck deck = REPOSITORY.deck("words_" + level).orElseThrow();
 			assertTrue(deck.words().size() > 200, deck.id() + " has " + deck.words().size() + " words");
 			assertEquals(Set.of("ja", "en", "fr", "es", "de"), VocabRepository.languages(deck));
+			assertTrue(deck.ordered(), deck.id() + " lists its words easiest first");
 			for (VocabEntry word : deck.words()) {
 				assertTrue(word.has("ja", "en", "fr", "es", "de"), word.id());
 			}
 			total += deck.words().size();
 		}
-		assertTrue(total > 3000, total + " words");
+		assertTrue(total > 2500, total + " words");
+	}
+
+	@Test
+	void easiestWordsComeFirst() {
+		List<String> first = REPOSITORY.deck("words_1").orElseThrow().words().subList(0, 100).stream()
+				.map(word -> word.term("fr").orElseThrow().forms().getFirst()).toList();
+		assertTrue(first.containsAll(List.of("et", "mais", "très")), first.toString());
+		List<String> french = multilingualFrench();
+		assertTrue(!french.contains("blanchisserie"), "rare forms are not shown");
+		assertTrue(french.contains("lessive"), "word_fixes.json: laundry → lessive");
+	}
+
+	/** Main French form of every multilingual word. */
+	private static List<String> multilingualFrench() {
+		return VocabRepository.MULTILINGUAL_DECKS.stream()
+				.flatMap(id -> REPOSITORY.deck(id).orElseThrow().words().stream())
+				.map(word -> word.term("fr").orElseThrow().forms().getFirst()).toList();
 	}
 
 	@Test
 	void anyPairWorks() {
-		VocabEntry cat = REPOSITORY.deck("words_1").orElseThrow().words().stream()
+		VocabEntry cat = VocabRepository.MULTILINGUAL_DECKS.stream()
+				.flatMap(id -> REPOSITORY.deck(id).orElseThrow().words().stream())
 				.filter(word -> word.id().equals("cat|noun")).findFirst().orElseThrow();
 		for (String[] pair : List.of(new String[] {"en", "fr"}, new String[] {"fr", "es"}, new String[] {"de", "ja"},
 				new String[] {"ja", "en"}, new String[] {"es", "de"})) {

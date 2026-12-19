@@ -30,16 +30,17 @@ import java.util.random.RandomGenerator;
 /**
  * All known decks: the bundled JLPT decks plus custom decks from config/vocabcraft/decks/*.json.
  *
- * <p>Deck JSON: {@code {"id", "title", "words": [{"id", "kanji"?, "kana"?, "alt"?, "romaji"?, "en"?, "fr"?,
- * "es"?, "de"?}]}}. A word has Japanese if it has a kana reading (romaji is generated when missing), and one
+ * <p>Deck JSON: {@code {"id", "title", "order"?, "words": [{"id", "kanji"?, "kana"?, "alt"?, "romaji"?, "en"?,
+ * "fr"?, "es"?, "de"?}]}}. {@code "order": "easiest-first"} means the words are listed from easiest to hardest. A word has Japanese if it has a kana reading (romaji is generated when missing), and one
  * list of forms per other language it is in, the main one first. A word needs at least one language; it is
  * only asked to players whose two languages it has.
  */
 public final class VocabRepository {
 	public static final List<String> BUNDLED_DECKS = List.of("jlpt_n5", "jlpt_n4", "jlpt_n3", "jlpt_n2", "jlpt_n1",
 			"words_1", "words_2", "words_3", "words_4", "words_5");
-	/** The easiest deck that has every language, enabled when a language pair has no words in the enabled decks. */
-	public static final String MULTILINGUAL_STARTER_DECK = "words_1";
+	/** The decks with every language, used when a language pair has no words in the enabled decks. */
+	public static final List<String> MULTILINGUAL_DECKS = List.of("words_1", "words_2", "words_3", "words_4", "words_5");
+	private static final String EASIEST_FIRST = "easiest-first";
 	private static final String BUNDLED_PATH = "/vocabcraft/decks/%s.json";
 
 	private final Map<String, Deck> decks = new LinkedHashMap<>();
@@ -111,7 +112,7 @@ public final class VocabRepository {
 			}
 			words.add(entry);
 		}
-		return new Deck(id, json.title != null ? json.title : id, words);
+		return new Deck(id, json.title != null ? json.title : id, words, EASIEST_FIRST.equals(json.order));
 	}
 
 	/** "食べる|たべる" for Japanese words (as before languages were added), else the first form ("cat"). */
@@ -138,7 +139,8 @@ public final class VocabRepository {
 	/** The words of a deck that exist in both languages of the pair (cached). */
 	public Deck forPair(Deck deck, LanguagePair pair) {
 		return pairDecks.computeIfAbsent(deck.id() + "|" + pair, key -> new Deck(deck.id(), deck.title(),
-				deck.words().stream().filter(word -> word.has(pair.known().code(), pair.target().code())).toList()));
+				deck.words().stream().filter(word -> word.has(pair.known().code(), pair.target().code())).toList(),
+				deck.ordered()));
 	}
 
 	/** How many words of these decks exist in both languages of the pair. */
@@ -154,15 +156,31 @@ public final class VocabRepository {
 	}
 
 	/**
-	 * The decks to draw from for a pair: the enabled ones, or the multilingual starter deck if the enabled decks
-	 * have no word in both languages (a player learning French on a server set up for Japanese).
+	 * The decks to draw from for a pair: the enabled ones, or the multilingual decks if the enabled decks have no
+	 * word in both languages (a player learning French on a server set up for Japanese).
 	 */
 	public List<String> decksFor(List<String> enabledDecks, LanguagePair pair) {
 		if (wordCount(enabledDecks, pair) > 0) {
 			return enabledDecks;
 		}
-		List<String> starter = List.of(MULTILINGUAL_STARTER_DECK);
-		return wordCount(starter, pair) > 0 ? starter : enabledDecks;
+		return wordCount(MULTILINGUAL_DECKS, pair) > 0 ? MULTILINGUAL_DECKS : enabledDecks;
+	}
+
+	/**
+	 * The decks, limited to the pair's words, from easiest to hardest: bundled decks by level (jlpt_n5 before
+	 * jlpt_n4, words_1 before words_2), then custom decks in the order they were enabled. Empty decks are left out.
+	 * New words are introduced from the first deck that still has some.
+	 */
+	public List<Deck> progression(Collection<String> deckIds, LanguagePair pair) {
+		return deckIds.stream()
+				.distinct()
+				.map(decks::get)
+				.filter(deck -> deck != null)
+				.sorted(java.util.Comparator.comparingInt(deck -> BUNDLED_DECKS.contains(deck.id())
+						? BUNDLED_DECKS.indexOf(deck.id()) : BUNDLED_DECKS.size()))
+				.map(deck -> forPair(deck, pair))
+				.filter(deck -> !deck.words().isEmpty())
+				.toList();
 	}
 
 	/** Language codes used by at least one word of the deck, Japanese first. */
@@ -277,6 +295,7 @@ public final class VocabRepository {
 	private static final class DeckJson {
 		String id;
 		String title;
+		String order;
 		List<WordJson> words;
 	}
 

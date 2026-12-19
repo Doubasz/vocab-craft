@@ -1,1 +1,2 @@
 pykakasi==2.3.0
+wordfreq>=3.1

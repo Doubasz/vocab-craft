@@ -9,13 +9,22 @@ keep the attribution in CREDITS.md.
 How a word is chosen:
 - English entries (noun, verb, adjective, adverb…) whose FIRST translation table (the main sense) has
   French, Spanish, German and Japanese.
-- In each language, the first translation that is not slang, vulgar, humorous, archaic, rare, regional…
-  plus up to two more accepted forms. Feminine variants of a masculine noun (chatte, gata) are left out.
+- In each language, the first translation that is not slang, vulgar, humorous, archaic, rare, regional…, plus up
+  to two more accepted forms. If that first one is uncommon and another is much more common, the common one
+  goes first (word frequencies from wordfreq). Feminine variants of a masculine noun (chatte, gata) are left out.
 - Japanese: the translation must be in the bundled JLPT decks with the same reading, and its JLPT meanings must
   include the English word. That checks the word is common and the sense is right (not 大人 "adult" for
-  "big"), gives a kana reading, and gives the level: JLPT N5 goes to words_1, N4 to words_2, and so on.
+  "big") and gives a kana reading.
+- Difficulty: how common the word is in its LEAST common language (Zipf frequency from wordfreq, CC BY-SA 4.0).
+  Words rarer than MIN_ZIPF in any language are dropped (blanchisserie). The rest are split into LEVELS decks
+  of the same size, most common first, and each deck lists its words from most to least common: the mod
+  introduces new words in that order.
+- tools/word_fixes.json replaces the forms of a word in some languages, for translations that are correct but
+  not what people say (laundry → lessive, linge, laverie instead of blanchisserie).
 - The first translation table (sense) that passes these checks is used, for every language.
 - Words are stored without articles ("chat", not "le chat"); the mod accepts a typed article anyway.
+
+Needs the wordfreq package: pip install -r tools/requirements.txt
 
 Usage (from the project root):
     python tools/build_wiktionary_decks.py                       # stream the extract (3.4 GB download)
@@ -31,6 +40,8 @@ import sys
 import urllib.request
 from pathlib import Path
 
+from wordfreq import zipf_frequency
+
 ROOT = Path(__file__).resolve().parent.parent
 DECKS = ROOT / "src" / "main" / "resources" / "vocabcraft" / "decks"
 URL = "https://kaikki.org/dictionary/English/kaikki.org-dictionary-English.jsonl"
@@ -38,6 +49,12 @@ LANGS = {"French": "fr", "Spanish": "es", "German": "de", "Japanese": "ja"}
 POS = {"noun", "verb", "adj", "adv", "num", "pron", "intj", "prep", "conj"}
 LEVELS = 5
 MAX_ALTERNATIVES = 2
+# Zipf frequency: 3 = once per million words, 4 = ten times… Below this in any language, a word is too rare
+MIN_ZIPF = 3.0
+# A main form below COMMON_ZIPF is replaced by an alternative at least MUCH_MORE_COMMON higher
+COMMON_ZIPF = 3.5
+MUCH_MORE_COMMON = 0.5
+FIXES = ROOT / "tools" / "word_fixes.json"
 
 # Translations with one of these tags are not offered as answers
 BAD_TAGS = {
@@ -120,8 +137,8 @@ def clean(row):
             and not word.startswith("-") and not word.endswith("-"))
 
 
-def latin_forms(rows, pos):
-    """Main form first, then up to MAX_ALTERNATIVES more; no feminine variants of a masculine noun."""
+def latin_forms(rows, pos, code):
+    """The most common form first, then up to MAX_ALTERNATIVES more; no feminine variants of a masculine noun."""
     forms = []
     main_gender = None
     for row in rows:
@@ -134,9 +151,25 @@ def latin_forms(rows, pos):
             continue
         if row["word"] not in forms:
             forms.append(row["word"])
-        if len(forms) > MAX_ALTERNATIVES:
-            break
-    return forms
+    # Wiktionary's first translation is usually the best one; replace it only when it is uncommon and another
+    # is much more common (blanchisserie → lessive). Plain frequency would pick near-synonyms (salaire for reward).
+    if len(forms) > 1 and frequency(forms[0], code) < COMMON_ZIPF:
+        best = max(forms[1:], key=lambda form: frequency(form, code))
+        if frequency(best, code) >= frequency(forms[0], code) + MUCH_MORE_COMMON:
+            forms.remove(best)
+            forms.insert(0, best)
+    return forms[:MAX_ALTERNATIVES + 1]
+
+
+def frequency(text, code):
+    """Zipf frequency (0 to about 8) of a word or phrase; Japanese is not used (it needs a tokenizer)."""
+    return zipf_frequency(text, code)
+
+
+def difficulty_score(word):
+    """How common the word is in its least common language: higher = easier."""
+    english = re.sub(r"^to |\s*\(.*\)$", "", word["en"][0])
+    return min([frequency(english, "en")] + [frequency(word[code][0], code) for code in ("fr", "es", "de")])
 
 
 def japanese(rows, jlpt, english):
@@ -214,22 +247,47 @@ def build(entries, jlpt):
         for index, group in enumerate(entry["groups"]):
             by_lang = {code: [r for r in group["rows"] if r["code"] == code] for code in LANGS.values()}
             ja = japanese(by_lang["ja"], jlpt, entry["word"])
-            forms = {code: latin_forms(by_lang[code], entry["pos"]) for code in ("fr", "es", "de")}
+            forms = {code: latin_forms(by_lang[code], entry["pos"], code) for code in ("fr", "es", "de")}
             if ja is not None and all(forms.values()):
                 break
         else:
             continue
         en = ("to " + entry["word"]) if entry["pos"] == "verb" else entry["word"]
-        level, kanji, kana = ja
+        _, kanji, kana = ja
         word = {"id": f"{entry['word']}|{entry['pos']}"}
         if kanji:
             word["kanji"] = kanji
         word["kana"] = kana
-        word |= {"en": [en], "fr": forms["fr"], "es": forms["es"], "de": forms["de"], "level": level,
-                 "sense": group["sense"]}
+        word |= {"en": [en], "fr": forms["fr"], "es": forms["es"], "de": forms["de"], "sense": group["sense"]}
         words[key] = word
-    add_sense_notes(words.values())
-    return list(words.values())
+    apply_fixes(words.values())
+    unique = remove_duplicates(words.values())
+    add_sense_notes(unique)
+    return unique
+
+
+def remove_duplicates(words):
+    """"three" the number and "three" the noun are the same question: keep the first."""
+    seen, unique = set(), []
+    for word in words:
+        key = (word["en"][0], word.get("kanji") or word["kana"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(word)
+    return unique
+
+
+def apply_fixes(words):
+    """tools/word_fixes.json: {"laundry|noun": {"fr": ["lessive", "linge", "laverie"]}} replaces those forms."""
+    fixes = json.loads(FIXES.read_text(encoding="utf-8")) if FIXES.exists() else {}
+    by_id = {word["id"]: word for word in words}
+    for word_id, languages in fixes.items():
+        if word_id.startswith("_"):
+            continue
+        if word_id not in by_id:
+            print(f"word_fixes.json: no word {word_id}", file=sys.stderr)
+            continue
+        by_id[word_id].update(languages)
 
 
 def add_sense_notes(words):
@@ -254,19 +312,20 @@ def sense_note(sense):
 
 def write(words):
     source = ("English Wiktionary (https://en.wiktionary.org), CC BY-SA 4.0, via kaikki.org/wiktextract;"
-              " levels from the JLPT decks")
+              " word frequencies from wordfreq (https://github.com/rspeer/wordfreq), CC BY-SA 4.0")
     counts = []
-    by_level = {level: [] for level in range(1, LEVELS + 1)}
-    for w in words:
-        by_level[w.pop("level")].append(w)
+    scored = sorted(((difficulty_score(w), w["id"], w) for w in words), key=lambda t: (-t[0], t[1]))
+    kept = [w for score, _, w in scored if score >= MIN_ZIPF]
+    print(f"dropped {len(scored) - len(kept)} words rarer than Zipf {MIN_ZIPF} in some language")
+    size = -(-len(kept) // LEVELS)
     for level in range(1, LEVELS + 1):
-        level_words = sorted(by_level[level], key=lambda w: w["id"].lower())
-        deck = {"id": f"words_{level}", "title": f"Common words {level} (≈ JLPT N{6 - level})",
+        level_words = kept[(level - 1) * size:level * size]  # most common first
+        deck = {"id": f"words_{level}", "title": f"Common words {level}", "order": "easiest-first",
                 "license": "CC BY-SA 4.0", "source": source, "words": level_words}
         path = DECKS / f"words_{level}.json"
         with path.open("w", encoding="utf-8", newline="\n") as f:
             f.write("{\n")
-            for key in ("id", "title", "license", "source"):
+            for key in ("id", "title", "order", "license", "source"):
                 f.write(f' {json.dumps(key)}: {json.dumps(deck[key], ensure_ascii=False)},\n')
             f.write(' "words": [\n')
             f.write(",\n".join("  " + json.dumps(w, ensure_ascii=False) for w in level_words))

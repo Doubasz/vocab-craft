@@ -4,6 +4,19 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+- **Incremental difficulty**: new words come from easy to hard. The easiest enabled list first (`words_1`
+  before `words_2`, N5 before N4), and the multilingual lists go from the most common words to the least
+  common. No new word while a player is still learning 15 or more words (box 1 or 2): they review those
+  first. `/vocabcraft config newWordLimit <n>`.
+- **Better multilingual lists**: levels follow how common a word is in all five languages (wordfreq data,
+  CC BY-SA 4.0) instead of the JLPT level of the Japanese word; 514 words too rare in one language are gone
+  (2,644 left, 529 per level). When Wiktionary's first translation is uncommon, the everyday word is used
+  (laundry: *lessive*, *linge*, *laverie* instead of *blanchisserie*); a few fixed by hand in
+  `tools/word_fixes.json`.
+- A player whose language pair has no words in the enabled decks now gets all five multilingual lists
+  (easiest first) instead of `words_1` only.
+
 ### Added
 - **The mod speaks your language**: the quiz panel, chat messages, hints, streak rewards,
   `/vocabcraft language` and `/vocabcraft stats` are in English, French, Spanish, German or Japanese,

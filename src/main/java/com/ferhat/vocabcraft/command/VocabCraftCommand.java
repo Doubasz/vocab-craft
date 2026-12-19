@@ -78,6 +78,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config sounds &lt;true|false&gt;   quiz sounds on or off
  * /vocabcraft config spacedRepetition &lt;true|false&gt;  missed words come back more often
  * /vocabcraft config reviewPercent &lt;0-100&gt;  share of challenges that review seen words
+ * /vocabcraft config newWordLimit &lt;n&gt;     no new word while a player is learning n words
  * /vocabcraft config hints auto|ask|off    hint at half time / only with "?" in chat / never
  * /vocabcraft config streakRewards &lt;true|false&gt;  regeneration for streaks of right answers
  * /vocabcraft config streakRewards every &lt;n&gt;     a reward every n right answers in a row
@@ -183,6 +184,13 @@ public final class VocabCraftCommand {
 										.executes(ctx -> {
 											config.reviewPercent = IntegerArgument.getInteger(ctx, "percent");
 											return saved(ctx, config, config.reviewPercent + "% of challenges review words you've seen");
+										})))
+						.then(Commands.literal("newWordLimit")
+								.then(Commands.argument("words", IntegerArgument.integer(1, 500))
+										.executes(ctx -> {
+											config.newWordLimit = IntegerArgument.getInteger(ctx, "words");
+											return saved(ctx, config, "No new word while a player is learning "
+													+ config.newWordLimit + " words; they review those first");
 										})))
 						.then(Commands.literal("hints")
 								.then(hints("auto", HintMode.AUTO, config))
@@ -407,12 +415,12 @@ public final class VocabCraftCommand {
 		String switched = "";
 		if (words == 0) {
 			// E.g. English → French with only JLPT decks enabled: switch to the multilingual starter deck
-			List<String> starter = List.of(VocabRepository.MULTILINGUAL_STARTER_DECK);
+			List<String> starter = VocabRepository.MULTILINGUAL_DECKS;
 			int starterWords = data.vocab().wordCount(starter, pair);
 			if (starterWords > 0) {
 				config.enabledDecks = new ArrayList<>(starter);
 				words = starterWords;
-				switched = ", deck " + VocabRepository.MULTILINGUAL_STARTER_DECK + " enabled";
+				switched = ", decks " + String.join(" ", starter) + " enabled (easiest words first)";
 			}
 		}
 		saved(ctx, config, "Language: " + describe(pair) + " (" + words + " words in the enabled decks" + switched + ")");
@@ -612,7 +620,8 @@ public final class VocabCraftCommand {
 				.append(Component.literal("\n  showKana: " + config.showKanaHint).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  sounds: " + config.playSounds).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  spacedRepetition: " + config.spacedRepetition
-						+ " (review " + config.reviewPercent + "%)").withStyle(ChatFormatting.GRAY))
+						+ " (review " + config.reviewPercent + "%, new words while learning < " + config.newWordLimit + ")")
+						.withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  hints: " + config.hints.name().toLowerCase(Locale.ROOT))
 						.withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  streakRewards: " + config.streakRewards

@@ -80,6 +80,12 @@ public final class VocabCraftConfig {
 	/** With spaced repetition: chance (0–100) that a challenge reviews a word already seen instead of a new one. */
 	public int reviewPercent = 40;
 
+	/**
+	 * With spaced repetition: no new word while a player is still learning this many words (box 1 or 2); they
+	 * review those first. New words come from the easiest enabled deck first, most common words first.
+	 */
+	public int newWordLimit = 15;
+
 	/** Hints: AUTO at half time (or with "?"), ASK only with "?", OFF. */
 	public HintMode hints = HintMode.AUTO;
 
@@ -192,6 +198,7 @@ public final class VocabCraftConfig {
 		retrySeconds = clamp(retrySeconds, MIN_INTERVAL_LIMIT, MAX_INTERVAL_LIMIT);
 		timeLimitSeconds = clamp(timeLimitSeconds, MIN_TIME_LIMIT, MAX_TIME_LIMIT);
 		reviewPercent = clamp(reviewPercent, 0, 100);
+		newWordLimit = clamp(newWordLimit, 1, 500);
 		streakRewardEvery = clamp(streakRewardEvery, MIN_STREAK_REWARD_EVERY, MAX_STREAK_REWARD_EVERY);
 		itemChallengeWeight = clamp(itemChallengeWeight, 0, MAX_WEIGHT);
 		vocabChallengeWeight = clamp(vocabChallengeWeight, 0, MAX_WEIGHT);

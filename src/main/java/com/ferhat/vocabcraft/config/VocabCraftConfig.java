@@ -101,7 +101,10 @@ public final class VocabCraftConfig {
 	/** Which items can be asked about: CURATED (~40 easy names) or ALL (every item, game names). */
 	public ItemNames itemNames = ItemNames.ALL;
 
-	/** Decks vocab challenges are drawn from: bundled "jlpt_n5".."jlpt_n1" or custom deck ids. */
+	/**
+	 * Decks vocab challenges are drawn from: bundled "jlpt_n5".."jlpt_n1" (Japanese–English), "words_1".."words_5"
+	 * (all languages, from Wiktionary) or custom deck ids.
+	 */
 	public List<String> enabledDecks = new ArrayList<>(DEFAULT_DECKS);
 
 	private transient Path path;

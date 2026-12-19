@@ -339,7 +339,8 @@ public final class ChallengeManager {
 					.map(word -> {
 						VocabEntry entry = word.entry();
 						List<VocabEntry> synonyms = direction == Direction.TO_TARGET
-								? data.vocab().synonyms(entry, config.enabledDecks, pair) : List.of();
+								? data.vocab().synonyms(entry, config.enabledDecks, pair.known(), pair.target())
+								: data.vocab().synonyms(entry, config.enabledDecks, pair.target(), pair.known());
 						return new Built(Challenge.vocab(pair, word.deckId(), entry, direction, deadline, kana, synonyms),
 								ItemStack.EMPTY, null);
 					});

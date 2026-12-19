@@ -327,19 +327,35 @@ public final class VocabCraftCommand {
 								   LanguagePair pair) {
 		config.knownLanguage = pair.known().code();
 		config.targetLanguage = pair.target().code();
-		int words = 0;
-		for (String deckId : config.enabledDecks) {
-			Optional<Deck> deck = data.vocab().deck(deckId);
-			if (deck.isPresent()) {
-				words += data.vocab().forPair(deck.get(), pair).words().size();
+		int words = wordCount(data, config.enabledDecks, pair);
+		String switched = "";
+		if (words == 0) {
+			// E.g. English → French with only JLPT decks enabled: switch to the multilingual starter deck
+			List<String> starter = List.of(VocabRepository.MULTILINGUAL_STARTER_DECK);
+			int starterWords = wordCount(data, starter, pair);
+			if (starterWords > 0) {
+				config.enabledDecks = new ArrayList<>(starter);
+				words = starterWords;
+				switched = ", deck " + VocabRepository.MULTILINGUAL_STARTER_DECK + " enabled";
 			}
 		}
-		saved(ctx, config, "Language: " + describe(pair) + " (" + words + " words in the enabled decks)");
+		saved(ctx, config, "Language: " + describe(pair) + " (" + words + " words in the enabled decks" + switched + ")");
 		if (words == 0) {
 			ctx.getSource().sendFailure(Component.literal("No enabled deck has words in both " + pair.known().name()
 					+ " and " + pair.target().name() + ". Enable another deck, see /vocabcraft decks."));
 		}
 		return 1;
+	}
+
+	private static int wordCount(VocabData data, List<String> deckIds, LanguagePair pair) {
+		int words = 0;
+		for (String deckId : deckIds) {
+			Optional<Deck> deck = data.vocab().deck(deckId);
+			if (deck.isPresent()) {
+				words += data.vocab().forPair(deck.get(), pair).words().size();
+			}
+		}
+		return words;
 	}
 
 	/** "learning Japanese from English" */

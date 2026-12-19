@@ -36,7 +36,10 @@ import java.util.random.RandomGenerator;
  * only asked to players whose two languages it has.
  */
 public final class VocabRepository {
-	public static final List<String> BUNDLED_DECKS = List.of("jlpt_n5", "jlpt_n4", "jlpt_n3", "jlpt_n2", "jlpt_n1");
+	public static final List<String> BUNDLED_DECKS = List.of("jlpt_n5", "jlpt_n4", "jlpt_n3", "jlpt_n2", "jlpt_n1",
+			"words_1", "words_2", "words_3", "words_4", "words_5");
+	/** The easiest deck that has every language, enabled when a language pair has no words in the enabled decks. */
+	public static final String MULTILINGUAL_STARTER_DECK = "words_1";
 	private static final String BUNDLED_PATH = "/vocabcraft/decks/%s.json";
 
 	private final Map<String, Deck> decks = new LinkedHashMap<>();
@@ -198,26 +201,32 @@ public final class VocabRepository {
 		return synonyms(word, enabledDecks, LanguagePair.DEFAULT);
 	}
 
-	/**
-	 * Other words in the enabled decks that share the word's prompt (its main form in the player's language),
-	 * e.g. 青い for 青 ("blue"). They are accepted too when the player is asked to translate that prompt.
-	 */
+	/** Synonyms when translating into the target language, see {@link #synonyms(VocabEntry, Collection, Language, Language)}. */
 	public List<VocabEntry> synonyms(VocabEntry word, Collection<String> enabledDecks, LanguagePair pair) {
-		Language known = pair.known();
-		Optional<Term> prompt = word.term(known.code());
+		return synonyms(word, enabledDecks, pair.known(), pair.target());
+	}
+
+	/**
+	 * Other words in the enabled decks that share the word's prompt (its main form in {@code promptLanguage}),
+	 * e.g. 青い for 青 ("blue"), or "large" for "big" when the prompt is 大きい. Their forms in
+	 * {@code answerLanguage} are accepted too, since the player cannot know which of them was meant.
+	 */
+	public List<VocabEntry> synonyms(VocabEntry word, Collection<String> enabledDecks, Language promptLanguage,
+									 Language answerLanguage) {
+		Optional<Term> prompt = word.term(promptLanguage.code());
 		if (prompt.isEmpty()) {
 			return List.of();
 		}
-		String key = known.key(prompt.get().written());
+		String key = promptLanguage.key(prompt.get().written());
 		Set<VocabEntry> result = new LinkedHashSet<>();
 		for (String deckId : enabledDecks) {
 			Deck deck = decks.get(deckId);
 			if (deck != null) {
-				result.addAll(index(deck, known).getOrDefault(key, List.of()));
+				result.addAll(index(deck, promptLanguage).getOrDefault(key, List.of()));
 			}
 		}
 		result.remove(word);
-		result.removeIf(other -> !other.has(pair.target().code()));
+		result.removeIf(other -> !other.has(answerLanguage.code()));
 		return List.copyOf(result);
 	}
 

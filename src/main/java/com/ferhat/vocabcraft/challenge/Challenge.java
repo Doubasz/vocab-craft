@@ -18,8 +18,8 @@ import java.util.Objects;
  * @param showKana     show the reading next to words that need one (kanji)
  * @param type         vocab, item or mob challenge
  * @param itemTarget   the inventory item at stake (item challenges only), else {@code null}
- * @param synonyms     other words with the same prompt, also accepted in {@link Direction#TO_TARGET}
- *                     (青い for "blue" → 青)
+ * @param synonyms     other words with the same prompt, whose answers are accepted too
+ *                     (青い for "blue" → 青; "large" for 大きい → "big")
  * @param wordKey      stable key for per-word stats, see {@link #wordKey(String, VocabEntry, LanguagePair)}
  * @param pair         the player's language and the one they learn; the word has a term in both
  */
@@ -123,7 +123,7 @@ public record Challenge(VocabEntry entry, Direction direction, long deadlineTick
 
 	/**
 	 * To the target: any accepted form of the word or of a synonym (taberu, たべる, 食べる).
-	 * From the target: any form in the player's language, or the reading of the word (食べる → "to eat",
+	 * From the target: any form in the player's language (also of a synonym), or the reading of the word (食べる → "to eat",
 	 * "eat" or "taberu"). Not the written word itself, which would just be copying the prompt.
 	 */
 	public boolean isCorrect(String answer) {
@@ -135,8 +135,9 @@ public record Challenge(VocabEntry entry, Direction direction, long deadlineTick
 			return target.matches(answer, forms);
 		}
 		Language known = pair.known();
-		return known.matches(answer, known.answerForms(knownTerm()))
-				|| target.matches(answer, target.readingForms(targetTerm()));
+		List<String> forms = new ArrayList<>(known.answerForms(knownTerm()));
+		synonyms.forEach(synonym -> synonym.term(known.code()).ifPresent(term -> forms.addAll(known.answerForms(term))));
+		return known.matches(answer, forms) || target.matches(answer, target.readingForms(targetTerm()));
 	}
 
 	/**

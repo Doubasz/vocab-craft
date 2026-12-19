@@ -5,6 +5,13 @@ import com.ferhat.vocabcraft.vocab.Deck;
 import com.ferhat.vocabcraft.vocab.VocabEntry;
 import com.ferhat.vocabcraft.vocab.VocabRepository;
 import org.junit.jupiter.api.Test;
+import com.ferhat.vocabcraft.language.Languages;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import java.io.StringReader;
 import java.util.List;
@@ -83,6 +90,28 @@ class LanguagePairChallengeTest {
 		assertEquals(1, repository.forPair(DECK, LanguagePair.of("en", "ja")).words().size());
 		assertThrows(IllegalArgumentException.class, () -> challenge("en", "ja", WATER, Direction.TO_TARGET));
 		assertEquals(List.of("ja", "de", "en", "es", "fr"), List.copyOf(VocabRepository.languages(DECK)));
+	}
+
+	@Test
+	void synonymsWorkInBothDirections(@TempDir Path dir) throws IOException {
+		Files.writeString(dir.resolve("size.json"), """
+				{"words": [
+				  {"id": "big", "kanji": "大きい", "kana": "おおきい", "en": ["big"], "fr": ["grand"]},
+				  {"id": "large", "kanji": "大きい", "kana": "おおきい", "en": ["large"], "fr": ["gros"]}
+				]}""", StandardCharsets.UTF_8);
+		VocabRepository repository = VocabRepository.load(dir);
+		VocabEntry big = repository.deck("size").orElseThrow().words().get(0);
+
+		List<VocabEntry> sameJapanese = repository.synonyms(big, List.of("size"), Languages.JAPANESE, Languages.ENGLISH);
+		assertEquals(List.of("large"), sameJapanese.stream().map(VocabEntry::id).toList());
+		Challenge fromJapanese = Challenge.vocab(LanguagePair.DEFAULT, "size", big, Direction.FROM_TARGET, 0, false,
+				sameJapanese);
+		assertEquals("大きい", fromJapanese.prompt());
+		assertTrue(fromJapanese.isCorrect("big"));
+		assertTrue(fromJapanese.isCorrect("large"), "the other word shown as 大きい is accepted too");
+
+		assertTrue(repository.synonyms(big, List.of("size"), Languages.ENGLISH, Languages.JAPANESE).isEmpty(),
+				"no other word is shown as \"big\"");
 	}
 
 	@Test

@@ -76,7 +76,8 @@ public final class QuizHud implements HudElement {
 		int promptWidth = Math.round(font.width(prompt) * PROMPT_SCALE);
 		int maxContentWidth = graphics.guiWidth() - 2 * MARGIN - 2 * PADDING - ACCENT_WIDTH - iconSpace;
 		int contentWidth = Math.min(maxContentWidth, Math.max(MIN_CONTENT_WIDTH,
-				Math.max(promptWidth + hintSpace, font.width(header) + 16 + font.width(corner))));
+				Math.max(Math.max(promptWidth + hintSpace, font.width(header) + 16 + font.width(corner)),
+						bottom.fitWidth() ? font.width(bottom.text()) : 0)));
 		int width = ACCENT_WIDTH + PADDING + iconSpace + contentWidth + PADDING;
 		int height = PADDING + font.lineHeight + 4 + promptHeight + 6 + BAR_HEIGHT + 6 + font.lineHeight + PADDING;
 
@@ -135,22 +136,22 @@ public final class QuizHud implements HudElement {
 	private static BottomLine bottomLine(Minecraft minecraft, String ui, ChallengeResultPayload result,
 										 ChallengeCancelPayload cancelled) {
 		if (cancelled != null) {
-			return new BottomLine("– " + cancelled.solution(), GRAY);
+			return new BottomLine("– " + cancelled.solution(), GRAY, true);
 		}
 		if (result != null) {
 			if (result.correct()) {
-				return new BottomLine("✓ " + result.solution(), GREEN);
+				return new BottomLine("✓ " + result.solution(), GREEN, true);
 			}
 			String said = result.answer().isEmpty() ? Messages.get(ui, "vocabcraft.hud.times_up") : "\"" + result.answer() + "\"";
-			return new BottomLine("✗ " + said + "  →  " + result.solution(), RED);
+			return new BottomLine("✗ " + said + "  →  " + result.solution(), RED, true);
 		}
 		String typed = typedChatText(minecraft.gui.screen());
 		if (typed != null) {
 			boolean cursorVisible = (System.currentTimeMillis() / 500) % 2 == 0;
-			return new BottomLine("> " + typed + (cursorVisible ? "_" : ""), WHITE);
+			return new BottomLine("> " + typed + (cursorVisible ? "_" : ""), WHITE, false);
 		}
 		return new BottomLine(Messages.get(ui, "vocabcraft.hud.press_to_answer",
-				minecraft.options.keyChat.getTranslatedKeyMessage().getString()), GRAY);
+				minecraft.options.keyChat.getTranslatedKeyMessage().getString()), GRAY, true);
 	}
 
 	/** Text currently typed in the chat box, or null if chat is closed or a command is being typed. */
@@ -167,6 +168,7 @@ public final class QuizHud implements HudElement {
 		return null;
 	}
 
-	private record BottomLine(String text, int color) {
+	/** @param fitWidth the panel widens to show the whole line (not while typing, so it doesn't jump around) */
+	private record BottomLine(String text, int color, boolean fitWidth) {
 	}
 }

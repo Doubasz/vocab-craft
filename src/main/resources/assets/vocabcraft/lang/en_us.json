@@ -52,5 +52,6 @@
   "vocabcraft.stats.words": "Words",
   "vocabcraft.stats.words_value": "%s seen  ·  %s to relearn  ·  %s learning  ·  %s mastered",
   "vocabcraft.stats.most_missed": "Most missed:",
-  "vocabcraft.stats.missed": "%s/%s missed"
+  "vocabcraft.stats.missed": "%s/%s missed",
+  "vocabcraft.stats.label": "%s:"
 }

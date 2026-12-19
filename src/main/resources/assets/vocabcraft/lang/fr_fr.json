@@ -52,5 +52,6 @@
   "vocabcraft.stats.words": "Mots",
   "vocabcraft.stats.words_value": "%s vus  ·  %s à revoir  ·  %s en cours  ·  %s maîtrisés",
   "vocabcraft.stats.most_missed": "Les plus ratés :",
-  "vocabcraft.stats.missed": "%s/%s ratés"
+  "vocabcraft.stats.missed": "%s/%s ratés",
+  "vocabcraft.stats.label": "%s :"
 }

@@ -57,6 +57,9 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * <pre>
  * /vocabcraft stats [player]              your results (another player's: operators only)
  * /vocabcraft trigger                      start a challenge now (type picked by weight)
+ * /vocabcraft language                     (everyone) show your languages
+ * /vocabcraft language &lt;known&gt; &lt;target&gt;   (everyone) your own language and the one you learn
+ * /vocabcraft language reset               (everyone) back to the server's languages
  * /vocabcraft item                         start an item challenge now
  * /vocabcraft vocab                        start a vocab challenge now
  * /vocabcraft mob                          start a mob challenge now (a named mob must be in sight)
@@ -68,7 +71,7 @@ import static com.ferhat.vocabcraft.config.VocabCraftConfig.MIN_TIME_LIMIT;
  * /vocabcraft config                       show current settings
  * /vocabcraft config interval &lt;s&gt;          fixed interval between challenges
  * /vocabcraft config interval &lt;min&gt; &lt;max&gt; random interval in [min, max]
- * /vocabcraft config language &lt;known&gt; &lt;target&gt;  the players' language and the one they learn (en fr es de ja)
+ * /vocabcraft config language &lt;known&gt; &lt;target&gt;  default languages for players who haven't chosen (en fr es de ja)
  * /vocabcraft config timeLimit &lt;s&gt;         seconds to answer
  * /vocabcraft config showKana &lt;true|false&gt; show kana next to kanji
  * /vocabcraft config sounds &lt;true|false&gt;   quiz sounds on or off
@@ -103,6 +106,11 @@ public final class VocabCraftCommand {
 						.then(Commands.argument("player", EntityArgument.player())
 								.requires(Commands.hasPermission(OP))
 								.executes(ctx -> stats(ctx, manager, EntityArgument.getPlayer(ctx, "player")))))
+				// Everyone picks their own languages
+				.then(languageChoice(Commands.literal("language")
+								.executes(ctx -> showPlayerLanguage(ctx, manager, config, data))
+								.then(Commands.literal("reset").executes(ctx -> setPlayerLanguage(ctx, manager, config, data, null))),
+						(ctx, pair) -> setPlayerLanguage(ctx, manager, config, data, pair)))
 				.then(op("trigger").executes(ctx -> trigger(ctx, manager, null)))
 				.then(op("item").executes(ctx -> trigger(ctx, manager, ChallengeType.ITEM)))
 				.then(op("vocab").executes(ctx -> trigger(ctx, manager, ChallengeType.VOCAB)))
@@ -144,7 +152,7 @@ public final class VocabCraftCommand {
 												.executes(ctx -> setInterval(ctx, manager, config,
 														IntegerArgument.getInteger(ctx, "seconds"),
 														IntegerArgument.getInteger(ctx, "max"))))))
-						.then(language(config, data))
+						.then(languageChoice(Commands.literal("language"), (ctx, pair) -> setLanguage(ctx, config, data, pair)))
 						.then(Commands.literal("timeLimit")
 								.then(Commands.argument("seconds", IntegerArgument.integer(MIN_TIME_LIMIT, MAX_TIME_LIMIT))
 										.executes(ctx -> {
@@ -307,15 +315,21 @@ public final class VocabCraftCommand {
 		return 1;
 	}
 
-	/** {@code language <known> <target>}: one literal per language code, so no custom suggestion is needed. */
-	private static LiteralArgumentBuilder<CommandSourceStack> language(VocabCraftConfig config, VocabData data) {
-		LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("language");
+	/** What to do with a chosen language pair. */
+	@FunctionalInterface
+	private interface LanguageSetter {
+		int set(CommandContext<CommandSourceStack> ctx, LanguagePair pair) throws CommandSyntaxException;
+	}
+
+	/** Adds {@code <known> <target>} to {@code root}: one literal per language code, so no custom suggestion is needed. */
+	private static LiteralArgumentBuilder<CommandSourceStack> languageChoice(LiteralArgumentBuilder<CommandSourceStack> root,
+																			  LanguageSetter setter) {
 		for (Language known : Languages.all()) {
 			LiteralArgumentBuilder<CommandSourceStack> knownNode = Commands.literal(known.code());
 			for (Language target : Languages.all()) {
 				if (target != known) {
 					knownNode.then(Commands.literal(target.code())
-							.executes(ctx -> setLanguage(ctx, config, data, new LanguagePair(known, target))));
+							.executes(ctx -> setter.set(ctx, new LanguagePair(known, target))));
 				}
 			}
 			root.then(knownNode);
@@ -323,16 +337,59 @@ public final class VocabCraftCommand {
 		return root;
 	}
 
+	/** {@code /vocabcraft language}: the player's languages and where they come from. */
+	private static int showPlayerLanguage(CommandContext<CommandSourceStack> ctx, ChallengeManager manager,
+										  VocabCraftConfig config, VocabData data) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
+		PlayerStats stats = manager.stats().get(player.getUUID());
+		LanguagePair pair = stats.languagePair(config.languagePair());
+		boolean own = stats.languagePair(null) != null;
+		String origin = own ? "your choice" : "the server's default";
+		ctx.getSource().sendSuccess(() -> Component.literal("You are " + describe(pair) + " (" + origin + ", "
+				+ wordsFor(data, config, pair) + ").").withStyle(ChatFormatting.GOLD)
+				.append(Component.literal("\nChange it: /vocabcraft language <your language> <language to learn>, codes: "
+						+ String.join(" ", Languages.JAPANESE_CODE, Languages.ENGLISH_CODE, Languages.FRENCH_CODE, Languages.SPANISH_CODE, Languages.GERMAN_CODE)
+						+ (own ? ". Back to the server's: /vocabcraft language reset" : ""))
+						.withStyle(ChatFormatting.GRAY)), false);
+		return 1;
+	}
+
+	/** {@code /vocabcraft language <known> <target>} or {@code reset} ({@code pair} null): only for this player. */
+	private static int setPlayerLanguage(CommandContext<CommandSourceStack> ctx, ChallengeManager manager,
+										 VocabCraftConfig config, VocabData data, LanguagePair pair) throws CommandSyntaxException {
+		ServerPlayer player = ctx.getSource().getPlayerOrException();
+		PlayerStats stats = manager.stats().get(player.getUUID());
+		stats.setLanguagePair(pair);
+		manager.stats().save(player.getUUID());
+		LanguagePair effective = stats.languagePair(config.languagePair());
+		String what = pair == null ? "Back to the server's languages: " : "";
+		ctx.getSource().sendSuccess(() -> Component.literal(what + "You are now " + describe(effective) + " ("
+				+ wordsFor(data, config, effective) + "). It starts with your next challenge.")
+				.withStyle(ChatFormatting.GREEN), false);
+		if (data.vocab().wordCount(data.vocab().decksFor(config.enabledDecks, effective), effective) == 0) {
+			ctx.getSource().sendFailure(Component.literal("No word list has words in both " + effective.known().name()
+					+ " and " + effective.target().name() + " yet: you'll only get item and mob challenges."));
+		}
+		return 1;
+	}
+
+	/** "454 words" or "454 words from words_1" when the server's decks have none for the pair. */
+	private static String wordsFor(VocabData data, VocabCraftConfig config, LanguagePair pair) {
+		List<String> decks = data.vocab().decksFor(config.enabledDecks, pair);
+		String words = data.vocab().wordCount(decks, pair) + " words";
+		return decks.equals(config.enabledDecks) ? words : words + " from " + String.join(", ", decks);
+	}
+
 	private static int setLanguage(CommandContext<CommandSourceStack> ctx, VocabCraftConfig config, VocabData data,
 								   LanguagePair pair) {
 		config.knownLanguage = pair.known().code();
 		config.targetLanguage = pair.target().code();
-		int words = wordCount(data, config.enabledDecks, pair);
+		int words = data.vocab().wordCount(config.enabledDecks, pair);
 		String switched = "";
 		if (words == 0) {
 			// E.g. English → French with only JLPT decks enabled: switch to the multilingual starter deck
 			List<String> starter = List.of(VocabRepository.MULTILINGUAL_STARTER_DECK);
-			int starterWords = wordCount(data, starter, pair);
+			int starterWords = data.vocab().wordCount(starter, pair);
 			if (starterWords > 0) {
 				config.enabledDecks = new ArrayList<>(starter);
 				words = starterWords;
@@ -345,17 +402,6 @@ public final class VocabCraftCommand {
 					+ " and " + pair.target().name() + ". Enable another deck, see /vocabcraft decks."));
 		}
 		return 1;
-	}
-
-	private static int wordCount(VocabData data, List<String> deckIds, LanguagePair pair) {
-		int words = 0;
-		for (String deckId : deckIds) {
-			Optional<Deck> deck = data.vocab().deck(deckId);
-			if (deck.isPresent()) {
-				words += data.vocab().forPair(deck.get(), pair).words().size();
-			}
-		}
-		return words;
 	}
 
 	/** "learning Japanese from English" */
@@ -541,7 +587,8 @@ public final class VocabCraftCommand {
 				.append(config.paused ? Component.literal("\n  PAUSED: no challenges until /vocabcraft resume")
 						.withStyle(ChatFormatting.GOLD) : Component.empty())
 				.append(Component.literal("\n  interval: " + interval).withStyle(ChatFormatting.GRAY))
-				.append(Component.literal("\n  language: " + describe(config.languagePair())).withStyle(ChatFormatting.GRAY))
+				.append(Component.literal("\n  language: " + describe(config.languagePair())
+						+ " (default; players can pick their own with /vocabcraft language)").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  timeLimit: " + config.timeLimitSeconds + "s").withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  showKana: " + config.showKanaHint).withStyle(ChatFormatting.GRAY))
 				.append(Component.literal("\n  sounds: " + config.playSounds).withStyle(ChatFormatting.GRAY))

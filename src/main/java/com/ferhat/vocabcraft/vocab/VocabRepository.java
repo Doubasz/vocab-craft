@@ -141,6 +141,30 @@ public final class VocabRepository {
 				deck.words().stream().filter(word -> word.has(pair.known().code(), pair.target().code())).toList()));
 	}
 
+	/** How many words of these decks exist in both languages of the pair. */
+	public int wordCount(Collection<String> deckIds, LanguagePair pair) {
+		int words = 0;
+		for (String deckId : deckIds) {
+			Deck deck = decks.get(deckId);
+			if (deck != null) {
+				words += forPair(deck, pair).words().size();
+			}
+		}
+		return words;
+	}
+
+	/**
+	 * The decks to draw from for a pair: the enabled ones, or the multilingual starter deck if the enabled decks
+	 * have no word in both languages (a player learning French on a server set up for Japanese).
+	 */
+	public List<String> decksFor(List<String> enabledDecks, LanguagePair pair) {
+		if (wordCount(enabledDecks, pair) > 0) {
+			return enabledDecks;
+		}
+		List<String> starter = List.of(MULTILINGUAL_STARTER_DECK);
+		return wordCount(starter, pair) > 0 ? starter : enabledDecks;
+	}
+
 	/** Language codes used by at least one word of the deck, Japanese first. */
 	public static Set<String> languages(Deck deck) {
 		Set<String> codes = new TreeSet<>((a, b) -> a.equals(b) ? 0

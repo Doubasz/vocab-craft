@@ -1,5 +1,7 @@
 package com.ferhat.vocabcraft.stats;
 
+import com.ferhat.vocabcraft.language.LanguagePair;
+
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -20,10 +22,29 @@ public final class PlayerStats {
 	public int bestStreak;
 	public int heartsLost;
 	public int itemsLost;
+	/** The player's own language and the one they learn ("en", "ja"…); {@code null} = the server's default. */
+	public String knownLanguage;
+	public String targetLanguage;
 	/** Key of the last word asked, so the same word never comes twice in a row. */
 	public String lastWord;
 	/** Per word, keyed by {@code Challenge.wordKey()}: "jlpt_n5/食べる|たべる", "items/minecraft:bread". */
 	public Map<String, WordStats> words = new HashMap<>();
+
+	/** The player's languages, or {@code serverDefault} if they haven't chosen (or chose an unsupported pair). */
+	public LanguagePair languagePair(LanguagePair serverDefault) {
+		if (knownLanguage == null || targetLanguage == null) {
+			return serverDefault;
+		}
+		LanguagePair pair = LanguagePair.of(knownLanguage, targetLanguage);
+		boolean valid = pair.known().code().equals(knownLanguage) && pair.target().code().equals(targetLanguage);
+		return valid ? pair : serverDefault;
+	}
+
+	/** Sets the player's languages; {@code null} goes back to the server's default. */
+	public void setLanguagePair(LanguagePair pair) {
+		knownLanguage = pair == null ? null : pair.known().code();
+		targetLanguage = pair == null ? null : pair.target().code();
+	}
 
 	public static final class WordStats {
 		/** How the word is shown in /vocabcraft stats, e.g. "食べる = taberu / to eat". */

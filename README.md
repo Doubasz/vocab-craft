@@ -136,8 +136,22 @@ Stats are saved per world and per player, in `<world>/vocabcraft/players/`.
 
 ## Commands
 
-Everyone can use `/vocabcraft stats`. All other commands need operator rights; in singleplayer, that
-means a world with cheats enabled. Settings are saved right away.
+Everyone can use `/vocabcraft stats` and `/vocabcraft language`. All other commands need operator rights;
+in singleplayer, that means a world with cheats enabled. Settings are saved right away.
+
+**Each player picks their own languages**, so on one server a French speaker can learn Spanish while a
+friend learns Japanese from English:
+
+| Command | What it does |
+|---|---|
+| `/vocabcraft language` | Shows your languages and how many words you have |
+| `/vocabcraft language fr es` | You speak French and learn Spanish (codes: `en`, `fr`, `es`, `de`, `ja`) |
+| `/vocabcraft language reset` | Back to the server's default languages |
+
+Your choice is saved with your stats in that world. If the server's word lists have nothing for your pair
+(only JLPT decks enabled and you learn French), you get the `words_1` list automatically.
+
+Operator commands:
 
 | Command | What it does |
 |---|---|
@@ -169,7 +183,7 @@ means a world with cheats enabled. Settings are saved right away.
 |---|---|
 | `/vocabcraft config interval 300` | Seconds between challenges |
 | `/vocabcraft config interval 180 480` | A random time between 180 and 480 seconds |
-| `/vocabcraft config language en fr` | The players' language and the one they learn: `en`, `fr`, `es`, `de`, `ja` |
+| `/vocabcraft config language en fr` | Default languages for players who haven't picked their own: `en`, `fr`, `es`, `de`, `ja` |
 | `/vocabcraft config timeLimit 20` | Seconds to answer |
 | `/vocabcraft config itemPenalty stack` | What you lose on a failed item challenge: `one` item, the whole `stack`, or `all` of that item |
 | `/vocabcraft config hints auto` | `auto` (at half time, or with `?`), `ask` (only with `?`) or `off` |

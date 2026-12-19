@@ -138,7 +138,7 @@ public final class ChallengeManager {
 				+ VocabCraftConfig.LATENCY_GRACE_TICKS;
 
 		PlayerStats playerStats = stats.get(player.getUUID());
-		LanguagePair pair = config.languagePair();
+		LanguagePair pair = playerStats.languagePair(config.languagePair());
 		Optional<Built> built = build(type, player, playerStats, pair, direction, deadline, random);
 		if (built.isEmpty()) {
 			if (forcedType != null) {
@@ -330,17 +330,18 @@ public final class ChallengeManager {
 	private Optional<Built> build(ChallengeType type, ServerPlayer player, PlayerStats playerStats, LanguagePair pair,
 								  Direction direction, long deadline, ThreadLocalRandom random) {
 		boolean kana = config.showKanaHint;
+		List<String> decks = data.vocab().decksFor(config.enabledDecks, pair);
 		return switch (type) {
 			case ITEM -> itemFactory.pick(player, playerStats, pair).map(pick -> new Built(
 					Challenge.item(pair, pick.entry(), direction, deadline, kana, pick.target()), pick.stack(), null));
 			case MOB -> mobFactory.pick(player, playerStats, pair).map(pick -> new Built(
 					Challenge.mob(pair, pick.entry(), direction, deadline, kana), pick.icon(), pick.mob()));
-			case VOCAB -> data.vocab().randomWord(config.enabledDecks, random, wordChooser(playerStats, pair), pair)
+			case VOCAB -> data.vocab().randomWord(decks, random, wordChooser(playerStats, pair), pair)
 					.map(word -> {
 						VocabEntry entry = word.entry();
 						List<VocabEntry> synonyms = direction == Direction.TO_TARGET
-								? data.vocab().synonyms(entry, config.enabledDecks, pair.known(), pair.target())
-								: data.vocab().synonyms(entry, config.enabledDecks, pair.target(), pair.known());
+								? data.vocab().synonyms(entry, decks, pair.known(), pair.target())
+								: data.vocab().synonyms(entry, decks, pair.target(), pair.known());
 						return new Built(Challenge.vocab(pair, word.deckId(), entry, direction, deadline, kana, synonyms),
 								ItemStack.EMPTY, null);
 					});

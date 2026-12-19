@@ -1,0 +1,14 @@
+{
+	"schemaVersion": 1,
+	"id": "vocabcraft-gametest",
+	"version": "1.0.0",
+	"name": "Vocab Craft screenshots",
+	"description": "Client game test: plays scripted challenges and takes screenshots.",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": ["com.ferhat.vocabcraft.gametest.ScreenshotGameTest"]
+	},
+	"depends": {
+		"vocabcraft": "*"
+	}
+}

@@ -15,6 +15,11 @@ All three work in both directions: *"Say it in Spanish: chat"* → `gato`, or *"
 → `chat`. Japanese accepts romaji, kana or kanji: *"Say it in Japanese: water"* → `mizu` / `みず` / `水`.
 After every challenge the full answer is shown (`gato = chat`), so even a miss teaches you something.
 
+| | |
+|---|---|
+| ![A French speaker learning Spanish: the quiz panel asks "Dis-le en espagnol"](docs/screenshots/4-correct.png) | ![A mob challenge: the cow glows and the panel asks for its name in French](docs/screenshots/8-mob-french.png) |
+| ![A wrong answer to a Japanese word costs a heart](docs/screenshots/6-wrong-answer.png) | ![An item challenge: name the diamond pickaxe in German or lose it](docs/screenshots/7-item-german.png) |
+
 It's built to make you actually learn:
 
 - **Spaced repetition**: the words you miss come back more often, the ones you know fade out.
@@ -345,6 +350,7 @@ You need JDK 25. Gradle picks it up automatically if it is installed.
 | `./gradlew runServer` | Start a local dedicated server (set `eula=true` in `run/eula.txt` the first time) |
 | `./gradlew test` | Run the unit tests |
 | `./gradlew build` | Build the jar into `build/libs/` |
+| `./gradlew runClientGameTest` | Open the game, play scripted challenges (French, Japanese, item, mob, stats) and save screenshots to `build/run/clientGameTest/screenshots/` (`src/gametest/`) |
 
 Data tools, in Python:
 

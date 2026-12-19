@@ -29,6 +29,18 @@ loom {
 	}
 }
 
+// Client game tests (src/gametest): start the real game, play scripted challenges and take screenshots.
+// ./gradlew runClientGameTest → build/run/clientGameTest/screenshots/
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "vocabcraft-gametest"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

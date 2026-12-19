@@ -44,6 +44,8 @@ replay_*.log
 *.jpg
 # ...but keep the images the mod ships (icon, textures)
 !src/main/resources/assets/**/*.png
+# ...and the README screenshots
+!docs/screenshots/*.png
 
 # log files written by the unit tests
 /logs/

@@ -369,7 +369,8 @@ languages, HSK 1–6 for Chinese, TOPIK for Korean). Check every source's licens
 **Steps**
 1. ✅ Refactor with no behavior change: `Language` interface (`language/`), `JapaneseLanguage`, `LatinLanguage` (en/fr/es/de: accents, articles, umlauts), a word = one `Term` per language, `fr`/`es`/`de` fields in decks and item lists, server pair `knownLanguage`/`targetLanguage` + `/vocabcraft config language`. Stats keys of Japanese words unchanged; other targets get `@<lang>`. All tests still pass.
 2. ✅ Bundled multilingual lists `words_1..5` (3,187 words, en/fr/es/de/ja) from Wiktionary translation tables via kaikki.org (CC BY-SA 4.0), built by `tools/build_wiktionary_decks.py`. Japanese side checked against the JLPT decks (same reading, English meaning listed), which also gives the level.
-   - Next: item and mob names in fr/es/de, then the per-player choice and translated UI.
+   - ✅ Item and mob names in fr/es/de, hand-written in items_curated.json / mobs_curated.json.
+   - Next: the per-player choice and translated UI.
 2. Add **one Latin-script language** (Spanish or French) first: cheapest way to prove the abstraction (no new script, only accent and article rules).
 3. Add **Korean**, then **Chinese**: new scripts and romanizations, with their own converter and unit tests.
 4. Per-player language choice and translated UI.

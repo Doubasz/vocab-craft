@@ -22,10 +22,12 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Japanese names of Minecraft items or mobs, keyed by registry id ("minecraft:diamond", "minecraft:zombie").
+ * Names of Minecraft items or mobs, keyed by registry id ("minecraft:diamond", "minecraft:zombie"): Japanese
+ * ("kanji", "kana", "romaji", "alt") and one list per other language ("en", "fr", "es", "de"), main form first.
  * The mob list (mobs_curated.json) uses the same format with "mob" instead of "item".
  * <ul>
- *   <li>curated: ~190 common items with natural names, written by hand and bundled (items_curated.json)</li>
+ *   <li>curated: ~190 common items with natural names in all five languages, written by hand and bundled
+ *       (items_curated.json)</li>
  *   <li>game names: every item with Minecraft's own Japanese name. Not bundled (it is Mojang's text):
  *       generated for personal use by tools/build_item_names.py into config/vocabcraft/items_vanilla.json</li>
  * </ul>

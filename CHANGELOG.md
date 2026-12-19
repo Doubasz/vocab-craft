@@ -5,6 +5,10 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- **Each player chooses their languages**: `/vocabcraft language <known> <target>` (no operator needed),
+  `/vocabcraft language` to see them, `/vocabcraft language reset` to use the server's again. Saved with the
+  player's stats. `/vocabcraft config language` is now the default for players who haven't chosen. A player
+  whose pair has no words in the enabled decks gets `words_1`.
 - **Item and mob names in French, Spanish and German** (written by hand, no articles): the 192 curated items
   and 83 mobs now exist in all five languages, so item and mob challenges work for every language pair
   (`pioche en diamant`, `pico de diamante`, `Diamantspitzhacke`; `cochon`, `cerdo`, `Schwein`).

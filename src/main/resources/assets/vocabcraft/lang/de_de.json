@@ -52,5 +52,6 @@
   "vocabcraft.stats.words": "Wörter",
   "vocabcraft.stats.words_value": "%s gesehen  ·  %s neu lernen  ·  %s im Lernen  ·  %s beherrscht",
   "vocabcraft.stats.most_missed": "Am häufigsten falsch:",
-  "vocabcraft.stats.missed": "%s/%s falsch"
+  "vocabcraft.stats.missed": "%s/%s falsch",
+  "vocabcraft.stats.label": "%s:"
 }

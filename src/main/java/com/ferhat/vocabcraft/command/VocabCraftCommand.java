@@ -277,7 +277,8 @@ public final class VocabCraftCommand {
 
 	/** "  Answered: 12  (10 correct, 83%)": label {@code vocabcraft.stats.<name>}, value {@code <name>_value}. */
 	private static MutableComponent line(String ui, String name, Object... values) {
-		return Component.literal("\n  " + Messages.get(ui, "vocabcraft.stats." + name) + ": ").withStyle(ChatFormatting.GRAY)
+		return Component.literal("\n  " + Messages.get(ui, "vocabcraft.stats.label", Messages.get(ui, "vocabcraft.stats." + name)) + " ")
+				.withStyle(ChatFormatting.GRAY)
 				.append(Component.literal(Messages.get(ui, "vocabcraft.stats." + name + "_value", values))
 						.withStyle(ChatFormatting.WHITE));
 	}

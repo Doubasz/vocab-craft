@@ -4,6 +4,15 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Fixed
+- The quiz panel cut off its bottom line when it was longer than the prompt (*"appuie sur T pour répondre · ? p…"*
+  in French, or a long answer after a miss): the panel now widens to show it.
+- French stats put a space before the colon (*Réponses : 2*).
+
+### Added
+- Screenshots in the README (`docs/screenshots/`), taken by a client game test that plays scripted challenges:
+  `./gradlew runClientGameTest`.
+
 ## [1.0.0] - 2026-12-19
 
 Five languages, in any direction. Vocab Craft is no longer only for Japanese: learn Japanese, English, French,

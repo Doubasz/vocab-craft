@@ -52,5 +52,6 @@
   "vocabcraft.stats.words": "Palabras",
   "vocabcraft.stats.words_value": "%s vistas  ·  %s por repasar  ·  %s aprendiendo  ·  %s dominadas",
   "vocabcraft.stats.most_missed": "Las más falladas:",
-  "vocabcraft.stats.missed": "%s/%s falladas"
+  "vocabcraft.stats.missed": "%s/%s falladas",
+  "vocabcraft.stats.label": "%s:"
 }

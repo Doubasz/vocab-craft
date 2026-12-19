@@ -4,56 +4,50 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
-### Changed
-- **Incremental difficulty**: new words come from easy to hard. The easiest enabled list first (`words_1`
-  before `words_2`, N5 before N4), and the multilingual lists go from the most common words to the least
-  common. No new word while a player is still learning 15 or more words (box 1 or 2): they review those
-  first. `/vocabcraft config newWordLimit <n>`.
-- **Better multilingual lists**: levels follow how common a word is in all five languages (wordfreq data,
-  CC BY-SA 4.0) instead of the JLPT level of the Japanese word; 514 words too rare in one language are gone
-  (2,644 left, 529 per level). When Wiktionary's first translation is uncommon, the everyday word is used
-  (laundry: *lessive*, *linge*, *laverie* instead of *blanchisserie*); a few fixed by hand in
-  `tools/word_fixes.json`.
-- A player whose language pair has no words in the enabled decks now gets all five multilingual lists
-  (easiest first) instead of `words_1` only.
+## [1.0.0] - 2026-12-19
+
+Five languages, in any direction. Vocab Craft is no longer only for Japanese: learn Japanese, English, French,
+Spanish or German from any of the others, and on a server each player picks their own.
 
 ### Added
-- **The mod speaks your language**: the quiz panel, chat messages, hints, streak rewards,
-  `/vocabcraft language` and `/vocabcraft stats` are in English, French, Spanish, German or Japanese,
-  following the language the player speaks (`/vocabcraft language <known> …`). Translated on the server, so
-  players without the mod get it too. Operator commands stay in English.
+- **Five languages, any pair**: Japanese, English, French, Spanish and German. Every challenge (words, items,
+  mobs) works in both directions for any pair: *"Dis-le en espagnol : chat"* → `gato`.
 - **Each player chooses their languages**: `/vocabcraft language <known> <target>` (no operator needed),
   `/vocabcraft language` to see them, `/vocabcraft language reset` to use the server's again. Saved with the
-  player's stats. `/vocabcraft config language` is now the default for players who haven't chosen. A player
-  whose pair has no words in the enabled decks gets `words_1`.
-- **Item and mob names in French, Spanish and German** (written by hand, no articles): the 192 curated items
-  and 83 mobs now exist in all five languages, so item and mob challenges work for every language pair
-  (`pioche en diamant`, `pico de diamante`, `Diamantspitzhacke`; `cochon`, `cerdo`, `Schwein`).
-- **Multilingual word lists** `words_1` … `words_5`: 3,187 common words in English, French, Spanish, German and
-  Japanese, from Wiktionary's translation tables (CC BY-SA 4.0, see CREDITS.md). Levels follow the JLPT level
-  of the Japanese word. Every language pair now has words to learn.
-- `/vocabcraft config language` enables `words_1` when the enabled decks have no words for the new pair.
+  player's stats. `/vocabcraft config language <known> <target>` sets the default (`en ja`, as before).
+- **The mod speaks your language**: the quiz panel, chat messages, hints, streak rewards,
+  `/vocabcraft language` and `/vocabcraft stats` are in the language the player speaks. Translated on the
+  server, so players without the mod get it too. Operator commands stay in English.
+- **Multilingual word lists** `words_1` … `words_5`: 2,644 common words in all five languages, from
+  Wiktionary's translation tables, leveled by how common they are (wordfreq data). Both CC BY-SA 4.0, see
+  CREDITS.md. Everyday words are preferred over rare translations, and a few are fixed by hand
+  (`tools/word_fixes.json`). A player whose pair has no words in the enabled decks gets these lists.
+- **Incremental difficulty**: new words come from easy to hard, the easiest enabled list first and the most
+  common words first. No new word while a player is still learning 15 or more (box 1 or 2): they review those
+  first. `/vocabcraft config newWordLimit <n>`.
+- **Item and mob names in French, Spanish and German**, written by hand: all 192 items and 83 mobs exist in
+  the five languages (`pioche en diamant`, `pico de diamante`, `Diamantspitzhacke`; `cochon`, `cerdo`, `Schwein`).
+- French, Spanish and German answers ignore accents, capitals and a leading article if one is typed
+  (`le chat` = `chat`); German accepts `ae`/`a` for `ä` and `ss` for `ß`. Words are stored without articles.
 - Words with the same prompt are accepted in both directions: shown 大きい, both "big" and "large" are right.
-- `/vocabcraft pause` (or `/vocabcraft stop`) stops all challenges for everyone: running ones end with no
-  penalty, and none start until `/vocabcraft resume`. Kept after a restart, shown in `/vocabcraft config`.
-  Manual commands (`/vocabcraft vocab`, `trigger`…) still work while paused.
-- **Languages** (first step of multi-language support): words can now be in Japanese, English, French,
-  Spanish and German. The server picks the players' language and the one they learn with
-  `/vocabcraft config language <known> <target>` (default `en ja`, unchanged). Only words that exist in
-  both languages are asked. The quiz panel says "Say it in French", etc.
-- Custom decks and item/mob lists accept `fr`, `es` and `de` lists next to `en`.
-- French, Spanish and German answers ignore accents, capitals and a leading article if the player types one (`le chat` = `chat`);
-  German accepts `ae`/`a` for `ä` and `ss` for `ß`.
+- `/vocabcraft pause` (or `stop`) and `/vocabcraft resume`: stop all challenges for everyone, running ones end
+  with no penalty. Kept after a restart, shown in `/vocabcraft config`. Manual commands still work while paused.
+- Custom decks and item/mob lists accept `fr`, `es` and `de` lists next to `en`; a custom deck can say
+  `"order": "easiest-first"` so its words are introduced in the order they are listed.
 - `/vocabcraft decks` shows the languages of each deck.
 
 ### Changed
-- New logo: an open book with speech bubbles in the five languages (あ, A, É, Ñ, Ü), drawn by
-  `tools/draw_icon.py`. The mod description now presents it as a mod for learning any of the five languages.
-- The death message no longer mentions Japanese: "<player> forgot their words". Translated into French,
-  Spanish and German.
+- New logo (an open book with speech bubbles: あ, A, É, Ñ, Ü) and a description for all five languages.
+- With several decks enabled, new words come from the easiest deck first instead of a random deck.
+- The death message no longer mentions Japanese: "<player> forgot their words", translated into each language.
 - A word in a custom deck needs at least two languages (before: `kana` and `en`).
-- The quiz panel packet changed: client and server must both run this version. A client with an older
-  version gets the challenges in chat.
+- The quiz panel packet changed: client and server must both run 1.0.0. A client with an older version gets
+  the challenges in chat.
+
+### Upgrading from 0.3.0
+- Settings, stats and spaced-repetition progress are kept. Japanese words keep their progress; words learned
+  in another language are tracked separately.
+- Nothing changes until someone picks another language: the default stays English → Japanese.
 
 ## [0.3.0] - 2026-12-14
 

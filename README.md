@@ -40,8 +40,9 @@ It's built to make you actually learn:
 **Multiplayer:** the mod must be on the **server**, which runs the quiz. Players should install it too, so
 they get the quiz panel. Players without it still get the questions, hints and results in chat.
 
-**Updating:** replace the old jar. Your settings are kept and new settings are added with their defaults.
-Version 0.3.0 and later need Minecraft 26.4; on 26.3, stay on 0.2.0.
+**Updating:** replace the old jar. Your settings, stats and progress are kept, and new settings are added with
+their defaults. On a server, players need the same version as the server for the quiz panel (1.0.0 with
+1.0.0). Version 0.3.0 and later need Minecraft 26.4; on 26.3, stay on 0.2.0.
 
 ## How to play
 
@@ -85,14 +86,15 @@ Answers are compared by sound, not by exact spelling:
   `árbol`. Words are asked without articles, but typing one is fine: `le chat` = `chat`. In German,
   `ä`/`ö`/`ü` can be typed `a` or `ae`, and `ß` as `ss`.
 - **"Say it in English"** also accepts the reading: 食べる → `to eat` or `taberu`.
-- **"Say it in Japanese"** accepts any word with the same meaning in your levels: "blue" → `ao` (青) or `aoi` (青い).
+- Any word with the same meaning in your word lists is accepted, both ways: "blue" → `ao` (青) or `aoi` (青い),
+  and 大きい → `big` or `large`.
 
 ### Hints
 
 Stuck? A hint appears next to the prompt at half time, or right away if you type `?` in chat:
 
 - **Say it in Japanese**: the first syllable of the answer, `water` (mizu) → `mi__`.
-- **Say it in English**: the first letter of each word, `食べる` → `t_ e__`.
+- **Other languages**: the first letter of each word, `食べる` → `t_ e__`, `chat` → `g___` (gato).
 
 A right answer after a hint still counts and keeps your streak, but the word doesn't move up a box in
 spaced repetition. Change it with `/vocabcraft config hints auto|ask|off`.

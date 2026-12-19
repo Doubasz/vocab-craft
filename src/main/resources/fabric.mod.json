@@ -3,7 +3,7 @@
 	"id": "vocabcraft",
 	"version": "${version}",
 	"name": "Vocab Craft",
-	"description": "Learn Japanese while you play. Random vocabulary quizzes from the JLPT lists (N5–N1), about your own items and the mobs around you: answer in romaji, kana or kanji, or lose a heart or the item. With spaced repetition, hints, streak rewards, stats and Anki import.",
+	"description": "Learn a language while you play: Japanese, English, French, Spanish or German, in any direction, and each player picks their own. Quick quizzes on common words, the items in your inventory and the mobs around you: answer in time or lose a heart or the item. Kana and kanji for Japanese, spaced repetition, hints, streak rewards, stats and Anki import.",
 	"authors": ["Ferhat"],
 	"contact": {
 		"homepage": "https://github.com/Doubasz/vocab-craft",

@@ -1,15 +1,19 @@
 # Vocab Craft
 
-Learn Japanese while you play Minecraft. Every so often the game stops you with a quick vocabulary
-quiz. Answer in time, or pay for it.
+<img src="src/main/resources/assets/vocabcraft/icon.png" alt="Vocab Craft logo: an open book with speech bubbles showing あ, A, É, Ñ and Ü" width="128" align="right">
 
-- **Vocab challenge**: translate a word from the JLPT lists (N5 to N1, 7,833 words). Fail and you **lose a heart**.
+Learn a language while you play Minecraft: **Japanese, English, French, Spanish or German**, from any of
+them to any other. Every so often the game stops you with a quick vocabulary quiz. Answer in time, or pay
+for it. On a server, each player picks their own languages.
+
+- **Vocab challenge**: translate a common word (3,187 words in all five languages, plus 7,833 Japanese
+  words from the JLPT lists N5 to N1). Fail and you **lose a heart**.
 - **Item challenge**: name an item from your inventory in the language you learn. Fail and you **lose the item**.
 - **Mob challenge**: name a mob near you; it glows so you know which one. Fail and you **lose a heart**.
 
-All three work in both directions: *"Say it in Japanese: water"* → `mizu` / `みず` / `水`, or
-*"Say it in English: 水"* → `water`. After every challenge the full answer is shown
-(`水 = mizu / water`), so even a miss teaches you something.
+All three work in both directions: *"Say it in Spanish: chat"* → `gato`, or *"Say it in French: gato"*
+→ `chat`. Japanese accepts romaji, kana or kanji: *"Say it in Japanese: water"* → `mizu` / `みず` / `水`.
+After every challenge the full answer is shown (`gato = chat`), so even a miss teaches you something.
 
 It's built to make you actually learn:
 

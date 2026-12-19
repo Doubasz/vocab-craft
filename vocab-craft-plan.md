@@ -460,6 +460,6 @@ languages, HSK 1–6 for Chinese, TOPIK for Korean). Check every source's licens
 | **Usable daily** | 4 | Real decks, smart matching, popup UI |
 | **Polished** | 5 | Configurable, robust, multiplayer-safe |
 | **Learning tool** | 6 | Stats, spaced repetition, Anki import |
-| **Multi-language** | 8 | Several target languages, per-player choice |
+| **Multi-language** ✅ 1.0.0 | 8 | Five languages in any direction, per-player choice, translated UI |
 
 Estimated time for phases 0–5: **~2 weeks of evenings**.

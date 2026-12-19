@@ -2,7 +2,10 @@
 
 Pixel art on a 64x64 grid, saved at 128x128 (each pixel 2x2). No dependencies: the PNG is written by hand.
 
-    python tools/draw_icon.py [output.png]
+    python tools/draw_icon.py [output.png] [pixel size]
+
+The mod icon is 128x128 (pixel size 2). For the CurseForge / Modrinth logo, a bigger copy with sharp pixels:
+    python tools/draw_icon.py docs/logo-512.png 8
 """
 import struct
 import sys
@@ -140,16 +143,16 @@ bubble(41, 4, 14, 15, "es", "Ñ", (45, -1))
 bubble(48, 20, 14, 15, "de", "Ü", (52, -1))
 
 
-def write_png(path):
+def write_png(path, scale=SCALE):
     raw = b""
     for row in pixels:
-        line = b"".join(struct.pack("4B", *color) * SCALE for color in row)
-        raw += (b"\x00" + line) * SCALE
+        line = b"".join(struct.pack("4B", *color) * scale for color in row)
+        raw += (b"\x00" + line) * scale
 
     def chunk(kind, data):
         return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
 
-    size = SIZE * SCALE
+    size = SIZE * scale
     with open(path, "wb") as file:
         file.write(b"\x89PNG\r\n\x1a\n")
         file.write(chunk(b"IHDR", struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)))
@@ -158,4 +161,4 @@ def write_png(path):
 
 
 if __name__ == "__main__":
-    write_png(sys.argv[1] if len(sys.argv) > 1 else OUTPUT)
+    write_png(sys.argv[1] if len(sys.argv) > 1 else OUTPUT, int(sys.argv[2]) if len(sys.argv) > 2 else SCALE)

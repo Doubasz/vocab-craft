@@ -46,6 +46,7 @@ replay_*.log
 !src/main/resources/assets/**/*.png
 # ...and the README screenshots
 !docs/screenshots/*.png
+!docs/logo-512.png
 
 # log files written by the unit tests
 /logs/

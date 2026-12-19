@@ -1,10 +1,9 @@
 package com.ferhat.vocabcraft.client.hud;
 
-import com.ferhat.vocabcraft.language.Language;
-import com.ferhat.vocabcraft.language.Languages;
 import com.ferhat.vocabcraft.net.ChallengeCancelPayload;
 import com.ferhat.vocabcraft.net.ChallengeResultPayload;
 import com.ferhat.vocabcraft.net.ChallengeStartPayload;
+import com.ferhat.vocabcraft.text.Messages;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -15,7 +14,6 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.Locale;
 /**
  * Quiz panel at the top center of the screen. Does not take input or pause the game; the player answers in chat.
  *
@@ -61,16 +59,16 @@ public final class QuizHud implements HudElement {
 		boolean resolved = ClientChallengeState.isResolved();
 
 		int accent = cancelled != null ? CANCELLED : result == null ? YELLOW : result.correct() ? GREEN : RED;
-		String header = "SAY IT IN " + Languages.get(challenge.answerLanguage()).map(Language::name)
-				.orElse(challenge.answerLanguage()).toUpperCase(Locale.ROOT);
+		String ui = challenge.uiLanguage();
+		String header = Messages.upper(ui, Messages.sayIt(ui, challenge.answerLanguage()));
 		int remaining = ClientChallengeState.remainingTicks();
 		// Top-right corner: seconds left, then what was lost once resolved.
 		String corner = cancelled != null ? cancelled.reason() : result == null ? (remaining + 19) / 20 + "s" : result.penalty();
 		String prompt = challenge.prompt();
 		// The hint stays visible after the result, so it's clear the answer was helped
-		String hint = ClientChallengeState.hint() == null ? "" : "hint: " + ClientChallengeState.hint();
+		String hint = ClientChallengeState.hint() == null ? "" : Messages.get(ui, "vocabcraft.hud.hint", ClientChallengeState.hint());
 		int hintSpace = hint.isEmpty() ? 0 : HINT_GAP + font.width(hint);
-		BottomLine bottom = bottomLine(minecraft, result, cancelled);
+		BottomLine bottom = bottomLine(minecraft, ui, result, cancelled);
 		ItemStack icon = challenge.icon();
 		int iconSpace = icon.isEmpty() ? 0 : ICON_SIZE + PADDING;
 
@@ -134,7 +132,7 @@ public final class QuizHud implements HudElement {
 		graphics.text(font, font.plainSubstrByWidth(bottom.text(), contentWidth), x, y, bottom.color(), false);
 	}
 
-	private static BottomLine bottomLine(Minecraft minecraft, ChallengeResultPayload result,
+	private static BottomLine bottomLine(Minecraft minecraft, String ui, ChallengeResultPayload result,
 										 ChallengeCancelPayload cancelled) {
 		if (cancelled != null) {
 			return new BottomLine("– " + cancelled.solution(), GRAY);
@@ -143,7 +141,7 @@ public final class QuizHud implements HudElement {
 			if (result.correct()) {
 				return new BottomLine("✓ " + result.solution(), GREEN);
 			}
-			String said = result.answer().isEmpty() ? "time's up" : "\"" + result.answer() + "\"";
+			String said = result.answer().isEmpty() ? Messages.get(ui, "vocabcraft.hud.times_up") : "\"" + result.answer() + "\"";
 			return new BottomLine("✗ " + said + "  →  " + result.solution(), RED);
 		}
 		String typed = typedChatText(minecraft.gui.screen());
@@ -151,8 +149,8 @@ public final class QuizHud implements HudElement {
 			boolean cursorVisible = (System.currentTimeMillis() / 500) % 2 == 0;
 			return new BottomLine("> " + typed + (cursorVisible ? "_" : ""), WHITE);
 		}
-		return new BottomLine("press " + minecraft.options.keyChat.getTranslatedKeyMessage().getString()
-				+ " to answer  ·  ? for a hint", GRAY);
+		return new BottomLine(Messages.get(ui, "vocabcraft.hud.press_to_answer",
+				minecraft.options.keyChat.getTranslatedKeyMessage().getString()), GRAY);
 	}
 
 	/** Text currently typed in the chat box, or null if chat is closed or a command is being typed. */

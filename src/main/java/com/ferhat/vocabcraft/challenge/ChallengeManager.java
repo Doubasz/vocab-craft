@@ -12,6 +12,7 @@ import com.ferhat.vocabcraft.penalty.PenaltyResult;
 import com.ferhat.vocabcraft.reward.StreakReward;
 import com.ferhat.vocabcraft.reward.StreakRewards;
 import com.ferhat.vocabcraft.stats.PlayerStats;
+import com.ferhat.vocabcraft.text.Messages;
 import com.ferhat.vocabcraft.stats.PlayerStatsStore;
 import com.ferhat.vocabcraft.stats.SpacedRepetition;
 import com.ferhat.vocabcraft.vocab.DeckWord;
@@ -171,22 +172,25 @@ public final class ChallengeManager {
 		}
 
 		if (ServerPlayNetworking.canSend(player, ChallengeStartPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new ChallengeStartPayload(challenge.answerLanguage().code(),
+			ServerPlayNetworking.send(player, new ChallengeStartPayload(ui(challenge), challenge.answerLanguage().code(),
 					direction == Direction.FROM_TARGET, challenge.prompt(),
 					timeLimit * VocabCraftConfig.TICKS_PER_SECOND, icon));
 			return StartResult.STARTED;
 		}
 		// Client without the mod: fall back to a chat prompt.
-		String instruction = "Say it in " + challenge.answerLanguage().name() + ": ";
+		String ui = ui(challenge);
 		MutableComponent message = prefix()
-				.append(Component.literal(instruction).withStyle(ChatFormatting.YELLOW))
+				.append(Component.literal(Messages.sayIt(ui, challenge.answerLanguage().code()) + ": ")
+						.withStyle(ChatFormatting.YELLOW))
 				.append(Component.literal(challenge.prompt()).withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
 		if (challenge.type() == ChallengeType.ITEM) {
-			message.append(Component.literal(" or lose your ").withStyle(ChatFormatting.RED)).append(icon.getHoverName());
+			message.append(Component.literal(" " + Messages.get(ui, "vocabcraft.chat.at_stake") + " ")
+					.withStyle(ChatFormatting.RED)).append(icon.getHoverName());
 		} else if (challenge.type() == ChallengeType.MOB) {
-			message.append(Component.literal(" (the glowing mob)").withStyle(ChatFormatting.AQUA));
+			message.append(Component.literal(" " + Messages.get(ui, "vocabcraft.chat.glowing_mob"))
+					.withStyle(ChatFormatting.AQUA));
 		}
-		player.sendSystemMessage(message.append(Component.literal(" (" + timeLimit + "s, answer in chat)")
+		player.sendSystemMessage(message.append(Component.literal(" " + Messages.get(ui, "vocabcraft.chat.time_limit", timeLimit))
 				.withStyle(ChatFormatting.GRAY)));
 		return StartResult.STARTED;
 	}
@@ -207,7 +211,7 @@ public final class ChallengeManager {
 		}
 		if (HINT_REQUESTS.contains(text.strip().toLowerCase(Locale.ROOT))) {
 			if (config.hints == HintMode.OFF) {
-				player.sendSystemMessage(prefix().append(Component.literal("Hints are turned off.")
+				player.sendSystemMessage(prefix().append(Component.literal(Messages.get(ui(challenge), "vocabcraft.chat.hints_off"))
 						.withStyle(ChatFormatting.GRAY)));
 			} else {
 				showHint(player, challenge);
@@ -236,7 +240,7 @@ public final class ChallengeManager {
 			ServerPlayNetworking.send(player, new ChallengeHintPayload(hint));
 		} else {
 			player.sendSystemMessage(prefix()
-					.append(Component.literal("Hint: ").withStyle(ChatFormatting.YELLOW))
+					.append(Component.literal(Messages.get(ui(challenge), "vocabcraft.chat.hint") + " ").withStyle(ChatFormatting.YELLOW))
 					.append(Component.literal(hint).withStyle(ChatFormatting.WHITE)));
 		}
 	}
@@ -300,7 +304,7 @@ public final class ChallengeManager {
 	/**
 	 * Ends the player's challenge with no penalty and shows the answer.
 	 *
-	 * @param reason short label shown on the panel, e.g. "skipped"
+	 * @param reason why, a key under vocabcraft.reason in the lang files: "skipped", "paused"
 	 * @return false if the player had no active challenge
 	 */
 	private boolean cancel(ServerPlayer player, String reason, long now) {
@@ -308,18 +312,20 @@ public final class ChallengeManager {
 		if (challenge == null) {
 			return false;
 		}
+		String label = Messages.get(ui(challenge), "vocabcraft.reason." + reason);
 		if (ServerPlayNetworking.canSend(player, ChallengeCancelPayload.TYPE)) {
-			ServerPlayNetworking.send(player, new ChallengeCancelPayload(reason, challenge.solution()));
+			ServerPlayNetworking.send(player, new ChallengeCancelPayload(label, challenge.solution()));
 		}
 		player.sendSystemMessage(prefix()
-				.append(Component.literal("– " + capitalize(reason) + ". ").withStyle(ChatFormatting.YELLOW))
+				.append(Component.literal("– " + label + ". ").withStyle(ChatFormatting.YELLOW))
 				.append(Component.literal(challenge.solution()).withStyle(ChatFormatting.GRAY)));
 		scheduler.scheduleNext(player.getUUID(), now);
 		return true;
 	}
 
-	private static String capitalize(String text) {
-		return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
+	/** The language the player speaks, for the mod's messages: the known side of their pair. */
+	private static String ui(Challenge challenge) {
+		return challenge.pair().known().code();
 	}
 
 	/** A challenge ready to start: what to ask, the panel icon, and the mob to highlight (mob challenges). */
@@ -383,13 +389,15 @@ public final class ChallengeManager {
 				QuizSounds.correct(player);
 			}
 		}
-		String streak = playerStats.streak >= 2 ? "(" + playerStats.streak + " in a row) " : "";
+		String ui = ui(challenge);
+		String streak = playerStats.streak >= 2 ? Messages.get(ui, "vocabcraft.chat.in_a_row", playerStats.streak) + " " : "";
 		player.sendSystemMessage(prefix()
-				.append(Component.literal("✓ Correct! " + streak).withStyle(ChatFormatting.GREEN))
+				.append(Component.literal(Messages.get(ui, "vocabcraft.chat.correct") + " " + streak).withStyle(ChatFormatting.GREEN))
 				.append(Component.literal(challenge.solution()).withStyle(ChatFormatting.GRAY)));
 		reward.ifPresent(r -> player.sendSystemMessage(prefix()
-				.append(Component.literal("★ " + r.streak() + " in a row! ").withStyle(ChatFormatting.GOLD))
-				.append(Component.literal(r.tier().description()).withStyle(ChatFormatting.YELLOW))));
+				.append(Component.literal(Messages.get(ui, "vocabcraft.chat.streak_reward", r.streak()) + " ")
+						.withStyle(ChatFormatting.GOLD))
+				.append(Component.literal(Messages.get(ui, r.tier().messageKey())).withStyle(ChatFormatting.YELLOW))));
 		scheduler.scheduleNext(player.getUUID(), now);
 	}
 
@@ -406,7 +414,8 @@ public final class ChallengeManager {
 			QuizSounds.wrong(player, result.itemsLost() > 0);
 		}
 		player.sendSystemMessage(prefix()
-				.append(Component.literal(timeout ? "✗ Time's up! " : "✗ Wrong! ").withStyle(ChatFormatting.RED))
+				.append(Component.literal(Messages.get(ui(challenge), timeout ? "vocabcraft.chat.times_up" : "vocabcraft.chat.wrong") + " ")
+						.withStyle(ChatFormatting.RED))
 				.append(Component.literal(challenge.solution() + " ").withStyle(ChatFormatting.GRAY))
 				.append(lost.copy().withStyle(ChatFormatting.RED)));
 		scheduler.scheduleNext(player.getUUID(), now);

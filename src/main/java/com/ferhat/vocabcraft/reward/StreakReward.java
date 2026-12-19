@@ -12,20 +12,15 @@ import java.util.Optional;
 public record StreakReward(int streak, Tier tier) {
 	public enum Tier {
 		/** First milestone (5): Regeneration I for 5 s, about one heart. */
-		SMALL("Regeneration (5s)"),
+		SMALL,
 		/** Second milestone (10): Regeneration II for 5 s, about two hearts. */
-		MEDIUM("Regeneration II (5s)"),
+		MEDIUM,
 		/** Every milestone after that (15, 20…): Regeneration II and two absorption hearts for 30 s. */
-		BIG("Regeneration II (5s) + 2 golden hearts (30s)");
+		BIG;
 
-		private final String description;
-
-		Tier(String description) {
-			this.description = description;
-		}
-
-		public String description() {
-			return description;
+		/** Key of the description in the lang files: "Regeneration (5s)"… */
+		public String messageKey() {
+			return "vocabcraft.reward." + name().toLowerCase(java.util.Locale.ROOT);
 		}
 	}
 

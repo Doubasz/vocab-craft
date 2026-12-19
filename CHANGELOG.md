@@ -5,6 +5,11 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- **Multilingual word lists** `words_1` … `words_5`: 3,187 common words in English, French, Spanish, German and
+  Japanese, from Wiktionary's translation tables (CC BY-SA 4.0, see CREDITS.md). Levels follow the JLPT level
+  of the Japanese word. Every language pair now has words to learn.
+- `/vocabcraft config language` enables `words_1` when the enabled decks have no words for the new pair.
+- Words with the same prompt are accepted in both directions: shown 大きい, both "big" and "large" are right.
 - `/vocabcraft pause` (or `/vocabcraft stop`) stops all challenges for everyone: running ones end with no
   penalty, and none start until `/vocabcraft resume`. Kept after a restart, shown in `/vocabcraft config`.
   Manual commands (`/vocabcraft vocab`, `trigger`…) still work while paused.

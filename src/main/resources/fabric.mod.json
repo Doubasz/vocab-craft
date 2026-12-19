@@ -10,7 +10,7 @@
 		"sources": "https://github.com/Doubasz/vocab-craft",
 		"issues": "https://github.com/Doubasz/vocab-craft/issues"
 	},
-	"license": "MIT",
+	"license": ["MIT", "CC-BY-SA-4.0"],
 	"icon": "assets/vocabcraft/icon.png",
 	"environment": "*",
 	"entrypoints": {

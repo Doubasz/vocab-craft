@@ -5,6 +5,9 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 ## [Unreleased]
 
 ### Added
+- **Item and mob names in French, Spanish and German** (written by hand, no articles): the 192 curated items
+  and 83 mobs now exist in all five languages, so item and mob challenges work for every language pair
+  (`pioche en diamant`, `pico de diamante`, `Diamantspitzhacke`; `cochon`, `cerdo`, `Schwein`).
 - **Multilingual word lists** `words_1` … `words_5`: 3,187 common words in English, French, Spanish, German and
   Japanese, from Wiktionary's translation tables (CC BY-SA 4.0, see CREDITS.md). Levels follow the JLPT level
   of the Japanese word. Every language pair now has words to learn.

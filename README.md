@@ -4,7 +4,7 @@ Learn Japanese while you play Minecraft. Every so often the game stops you with 
 quiz. Answer in time, or pay for it.
 
 - **Vocab challenge**: translate a word from the JLPT lists (N5 to N1, 7,833 words). Fail and you **lose a heart**.
-- **Item challenge**: name an item from your inventory in Japanese. Fail and you **lose the item**.
+- **Item challenge**: name an item from your inventory in the language you learn. Fail and you **lose the item**.
 - **Mob challenge**: name a mob near you; it glows so you know which one. Fail and you **lose a heart**.
 
 All three work in both directions: *"Say it in Japanese: water"* → `mizu` / `みず` / `水`, or
@@ -240,6 +240,8 @@ is not drowned out by a big one.
 
 Item challenges use a hand-written list of 192 common items: tools, armor, food, blocks, materials and dyes.
 Mob challenges use a hand-written list of 83 mobs, from ゾンビ (zombie) to 北極熊 (polar bear).
+Both lists have every item and mob in all five languages (`pioche en diamant`, `pico de diamante`,
+`Diamantspitzhacke`), so item and mob challenges work for any language pair.
 
 ### Your own word lists
 
